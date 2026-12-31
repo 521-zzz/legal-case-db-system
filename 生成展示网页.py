@@ -24,17 +24,30 @@ for sub in ("第五章截图", "第四章图", "第四章截图", "案例图"):
         if f.lower().endswith(".png"):
             shutil.copyfile(os.path.join(src, f), os.path.join(dst, f))
 
+# 读取案件编号与名称，用于生成逐案详情页与检索结果跳转
+CASE_NAMES = {}
+try:
+    import pyodbc
+    _cn = pyodbc.connect("DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;"
+                         "DATABASE=LegalCaseDB;Trusted_Connection=yes;", timeout=5)
+    _cur = _cn.cursor()
+    _cur.execute("SELECT case_id, case_name FROM dbo.[Case] ORDER BY case_id")
+    CASE_NAMES = {int(r[0]): r[1].strip() for r in _cur.fetchall()}
+    _cn.close()
+except Exception as _e:
+    print("warning: cannot read case list:", _e)
+
 PAGES = [
     ("/dashboard", "dashboard.html"),
     ("/cases", "cases.html"),
-    ("/case/1", "case-detail.html"),
     ("/search", "search.html"),
     ("/stats", "stats.html"),
     ("/alerts", "alerts.html"),
     ("/users", "users.html"),
-]
+] + [("/case/%d" % cid, "case-detail-%d.html" % cid) for cid in CASE_NAMES]
+
 ROUTE_MAP = {"/": "index.html", "/dashboard": "dashboard.html", "/cases": "cases.html",
-             "/case/1": "case-detail.html", "/search": "search.html", "/stats": "stats.html",
+             "/search": "search.html", "/stats": "stats.html",
              "/alerts": "alerts.html", "/users": "users.html"}
 
 for route, fname in PAGES:
@@ -44,15 +57,28 @@ for route, fname in PAGES:
     html = html.replace('href="/"', 'href="index.html"')
     for r, f in ROUTE_MAP.items():
         html = html.replace('href="' + r + '"', 'href="' + f + '"')
+        html = html.replace("href='" + r + "'", 'href="' + f + '"')
     html = html.replace('action="/login"', 'action="index.html"')
     html = html.replace('action="/search"', 'action="search.html"')
-    html = html.replace('href="/case/', 'href="case-detail.html"')
+    html = html.replace("action='/search'", 'action="search.html"')
+    # 应用端详情链接为单引号 href='/case/N'，按编号导出独立静态详情页
+    html = re.sub(r"href=['\"]/case/(\d+)['\"]",
+                  lambda m: 'href="case-detail-%s.html"' % m.group(1), html)
+    if fname == "search.html":
+        for cid, name in CASE_NAMES.items():
+            html = html.replace("<b>" + name + "</b>",
+                                '<a href="case-detail-%d.html"><b>%s</b></a>' % (cid, name))
     html = html.replace('</head>', ANALYTICS + '</head>')
     # 在线介绍条：说明数据快照来源
     html = html.replace('<body>', '<body><div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="index.html">项目首页</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>')
     with open(os.path.join(SITE, fname), "w", encoding="utf-8") as fp:
         fp.write(html)
     print("exported", fname, len(html))
+
+# 保留旧入口兼容
+if os.path.exists(os.path.join(SITE, "case-detail-1.html")):
+    shutil.copyfile(os.path.join(SITE, "case-detail-1.html"),
+                    os.path.join(SITE, "case-detail.html"))
 
 GALLERY = [
     ("仪表盘分析", "截图/第五章截图/图5-2_仪表盘分析页.png"),

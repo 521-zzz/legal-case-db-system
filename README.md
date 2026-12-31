@@ -4,8 +4,10 @@
 
 ## 在线演示
 
-- 公开网页（只读数据快照，含仪表盘、案件管理、类案检索、统计分析、预警督办、账号权限）：见项目发布链接
-- GitHub Pages：本仓库另含 `gh-pages` 分支，在仓库 Settings → Pages 中将 Source 选为 `gh-pages` 即可启用 `https://521-zzz.github.io/legal-case-db-system/`
+- GitHub Pages（永久公开）：https://521-zzz.github.io/legal-case-db-system/
+- 备用公开镜像：https://legal-case-db.app.workbuddy.host/?sharecode=7V6P2GBFLK
+
+网页为免后端只读数据快照，仪表盘、案件管理、类案检索、统计分析、预警督办、账号权限等页面的数据均来自 SQL Server `LegalCaseDB` 实跑结果，并可直接在线查看 `报告正文.pdf` 与 `数据库实现.sql`。
 
 ## 核心设计
 

@@ -24,7 +24,7 @@
       var un = document.getElementById("u").value.trim();
       var pw = document.getElementById("p").value.trim();
       var a = ACCTS[un];
-      if (a && a.pw === pw) {
+      if (a && (a.password || a.pw) === pw) {
         setUser({ username: un, name: a.name, role: a.role_name });
         location.href = "dashboard.html";
       } else {

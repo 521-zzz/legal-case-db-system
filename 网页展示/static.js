@@ -125,7 +125,6 @@
     var base = tip.textContent || "";
     var detail = base.indexOf("鼠标悬停") >= 0 ? "　|　鼠标悬停可查看数值，点击图形可下钻案件"
       : base.indexOf("点击案件名称") >= 0 ? "　|　点击案件名称可查阅完整卷宗与基本案情"
-      : base.indexOf("超期标准") >= 0 ? "　|　超期标准：立案后 90 天仍未结案"
       : "";
     tip.innerHTML = "当前身份：<b>" + esc(u.name) + "</b>（" + esc(u.role) + "）｜可见范围：" + ruleText()
       + detail + '　|　<a href="login.html" onclick="event.preventDefault();logout()">切换账号 / 退出</a>';
@@ -260,9 +259,9 @@
       if (u.role === "法官" && a.handler_name !== u.name) return false;
       return VIS.some(function (c) { return c.case_id === a.case_id; });
     });
-    var container = document.querySelector(".notice-row");
-    if (container) {
-      container.parentNode.innerHTML = alerts.map(function (a) {
+    var card = document.querySelector(".card");
+    if (card) {
+      var rows = alerts.map(function (a) {
         return '<div class="notice-row" data-handler="' + esc(a.handler_name) + '"><div class="notice-ic">⚑</div><div style="flex:1">'
           + '<div class="notice-t"><a href="case-detail-' + a.case_id + '.html">' + esc(a.case_name) + '</a>'
           + '<span class="tag">已超期 ' + a.overdue_days + ' 天</span></div>'
@@ -270,10 +269,11 @@
           + '　|　提醒时间：' + String(a.alert_time).slice(0, 16) + '</div></div>'
           + '<a class="btn btn-light" href="case-detail-' + a.case_id + '.html">查看卷宗</a></div>';
       }).join("") || '<div class="notice-d">当前无超期督办事项</div>';
+      card.innerHTML = '<div class="card-hd"><div class="card-t">待督办案件（共 ' + alerts.length + ' 件）</div>'
+        + '<span style="font-size:11px;color:#9aabc0">按超期提醒时间排序</span></div>'
+        + rows
+        + '<div class="notice-d" style="padding:10px 4px 2px;border-top:1px solid #f0f3f8">超期标准：立案后 90 天仍未结案</div>';
     }
-    document.querySelectorAll(".card-t").forEach(function (t) {
-      if (/待督办案件（共 \d+ 件）/.test(t.textContent)) t.textContent = "待督办案件（共 " + alerts.length + " 件）";
-    });
     applyVisibility();
   }
 

@@ -2,8 +2,7 @@
 """第 4 章 数据库实现正文（示例第 4 章风格：分层架构图 + 功能模块图 + 充实文字 + 三线表）"""
 
 PIC4 = os.path.join(OUT_DIR, "第四章图")
-add_para("第 4 章  数据库实现", size=16, bold=True, cn="黑体",
-         align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=28, page_break=True)
+add_chapter(4, "数据库实现", page_break=True)
 
 # ---------- 4.1 数据库实现总体架构 ----------
 add_para("4.1  数据库实现总体架构", size=14, bold=True, cn="黑体", indent=False)

@@ -1,35 +1,52 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <title>预警督办 - 法律案例管理与类案检索系统</title>
-<link rel="stylesheet" href="ui.css"><script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script></head><body><div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="index.html">项目首页</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>
+<link rel="stylesheet" href="ui.css"><script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script></head><body><div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="index.html">项目首页</a> · <a href="login.html">登录 / 切换角色</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>
 <div class="sidebar">
   <div class="logo"><div class="logo-mark">法</div><div class="logo-txt">法律案例管理系统<small>LEGAL CASE SYSTEM</small></div></div>
-  <div class="nav"><div class="nav-sep">总览</div><a href="dashboard.html" class=""><span class="ico">◫</span>仪表盘</a><div class="nav-sep">业务与管理</div><a href="cases.html" class=""><span class="ico">▤</span>案件管理</a><a href="search.html" class=""><span class="ico">⌕</span>类案检索</a><a href="stats.html" class=""><span class="ico">◔</span>统计分析</a><a href="alerts.html" class="active"><span class="ico">⚑</span>预警督办</a><a href="users.html" class=""><span class="ico">☰</span>账号权限</a></div>
+  <div class="nav"><div class="nav-sep">总览</div><a href="dashboard.html" class=""><span class="ico">◫</span>仪表盘</a><div class="nav-sep">业务与管理</div><a href="cases.html" class=""><span class="ico">▤</span>案件管理</a><a href="search.html" class=""><span class="ico">⌕</span>类案检索</a><a href="stats.html" class=""><span class="ico">◔</span>统计分析</a><a href="alerts.html" class="active"><span class="ico">⚑</span>预警督办</a><div class="nav-sep">系统管理</div><a href="users.html" class="admin-only"><span class="ico">☰</span>账号权限</a></div>
   <div class="side-foot">SQL Server 2022 · v1.0</div>
 </div>
 <div class="topbar"><div class="crumb">首页 / <b>预警督办</b></div>
-  <div class="top-right"><div class="top-search">⌕ 搜索案件、法条或关键词</div><span class="avatar">张</span><span>张宗正 · 管理员</span></div>
+  <div class="top-right"><span class="role-pill" id="curRole">系统管理员</span><span class="avatar" id="curAvatar">张</span>
+  <span id="curName">张宗正</span><a class="logout-btn" id="logoutLink" href="login.html">退出登录</a></div>
 </div>
-<div class="main"><div class="page-title">预警督办</div><div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div><div class="toolbar"><span class="badge b-accept">预警阈值：立案后 90 天未结案</span>
-      <span style="color:#8b9cb4">由触发器 trg_Case_OverdueAlert 自动生成，同一案件不重复预警</span></div>
-    <div class="card"><div class="card-hd"><div class="card-t">超期督办预警（共 2 条）</div><button class="btn btn-primary">全部标记已阅</button></div>
-      <div class="notice-row"><div class="notice-ic">⚑</div><div style="flex:1">
-      <div class="notice-t">何某盗窃超期案<span class="tag">超期预警</span></div>
-      <div class="notice-d">案件“何某盗窃超期案”立案已超过 697 天未结案，请及时督办　|　触发时间：2026-12-30 21:48　|　当前状态：受理</div></div>
-      <button class="btn btn-light">督办处理</button></div><div class="notice-row"><div class="notice-ic">⚑</div><div style="flex:1">
-      <div class="notice-t">陈某电信网络诈骗案<span class="tag">超期预警</span></div>
-      <div class="notice-d">案件“陈某电信网络诈骗案”立案已超过 577 天未结案，请及时督办　|　触发时间：2026-12-30 21:48　|　当前状态：办理</div></div>
-      <button class="btn btn-light">督办处理</button></div></div>
-    <div class="grid-2"><div class="card"><div class="card-hd"><div class="card-t">预警触发规则</div></div>
-      <table><tbody>
-      <tr><td style="color:#7f91a8;width:110px">阈值来源</td><td>SysConfig 表 overdue_days 参数（当前 90 天）</td></tr>
-      <tr><td style="color:#7f91a8">触发条件</td><td>案件状态不为“结案”且立案天数超过阈值</td></tr>
-      <tr><td style="color:#7f91a8">去重策略</td><td>同一案件同类型预警仅生成一次，不重复写入</td></tr>
-      <tr><td style="color:#7f91a8">触发时机</td><td>Case 表 INSERT / UPDATE 后由 trg_Case_OverdueAlert 执行</td></tr>
+<div class="main"><div class="page-title">预警督办</div>
+<div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div><div class="scope-tip">超期标准：立案后 90 天仍未结案　|　系统自动核对并列入督办清单，案件办结后自动销号</div>
+    <div class="card"><div class="card-hd"><div class="card-t">待督办案件（共 7 件）</div>
+      <span style="font-size:11px;color:#9aabc0">按超期提醒时间排序</span></div>
+      <div class="notice-row" data-handler="陈静"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-30.html">魏某敲诈勒索案</a><span class="tag">已超期 173 天</span></div>
+      <div class="notice-d">承办法官：陈静　|　当前状态：办理　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-30.html">查看卷宗</a></div><div class="notice-row" data-handler="王强"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-29.html">金某职务侵占案</a><span class="tag">已超期 225 天</span></div>
+      <div class="notice-d">承办法官：王强　|　当前状态：受理　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-29.html">查看卷宗</a></div><div class="notice-row" data-handler="陈静"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-28.html">华某故意伤害案</a><span class="tag">已超期 298 天</span></div>
+      <div class="notice-d">承办法官：陈静　|　当前状态：指派　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-28.html">查看卷宗</a></div><div class="notice-row" data-handler="王强"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-27.html">严某诈骗案</a><span class="tag">已超期 350 天</span></div>
+      <div class="notice-d">承办法官：王强　|　当前状态：办理　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-27.html">查看卷宗</a></div><div class="notice-row" data-handler="李明"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-26.html">曹某盗窃案</a><span class="tag">已超期 423 天</span></div>
+      <div class="notice-d">承办法官：李明　|　当前状态：办理　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-26.html">查看卷宗</a></div><div class="notice-row" data-handler="李明"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-11.html">何某盗窃超期案</a><span class="tag">已超期 698 天</span></div>
+      <div class="notice-d">承办法官：李明　|　当前状态：受理　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-11.html">查看卷宗</a></div><div class="notice-row" data-handler="周审判员"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="case-detail-5.html">陈某电信网络诈骗案</a><span class="tag">已超期 578 天</span></div>
+      <div class="notice-d">承办法官：周审判员　|　当前状态：办理　|　提醒时间：2026-12-31 15:03</div></div>
+      <a class="btn btn-light" href="case-detail-5.html">查看卷宗</a></div></div>
+    <div class="grid-2"><div class="card"><div class="card-hd"><div class="card-t">督办规则说明</div></div>
+      <table class="dossier-info"><tbody>
+      <tr><th style="width:100px">超期标准</th><td>立案满 90 天仍未结案的案件</td></tr>
+      <tr><th>提醒方式</th><td>系统每日核对，自动生成督办提醒</td></tr>
+      <tr><th>去重规则</th><td>每件案件只提醒一次，避免重复打扰</td></tr>
+      <tr><th>销号条件</th><td>案件办结后自动移出督办清单</td></tr>
       </tbody></table></div>
     <div class="card"><div class="card-hd"><div class="card-t">督办处置流程</div></div>
-      <div class="flow"><span class="flow-step">自动预警</span><span class="flow-arrow">→</span><span class="flow-step">法官督办</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>
-      <div class="notice-d" style="margin-top:12px;line-height:1.9">预警信息写入 Alert 表并实时展示在督办页面，承办法官据此催办案件；完成结案后触发器不再新增预警，形成闭环管理。</div>
+      <div class="flow"><span class="flow-step">自动提醒</span><span class="flow-arrow">→</span><span class="flow-step">法官核实</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>
+      <div class="notice-d" style="margin-top:12px;line-height:1.9">承办法官收到督办提醒后，核实案件办理进度并及时补录审理环节；案件结案归档后，该提醒自动销号，形成闭环管理。</div>
     </div></div></div>
 <script></script><script src="ui.js"></script>
 <script>if(window.__DATA__ && window.bootCharts) window.bootCharts(window.__DATA__);</script>
-</body></html>
+<script src="static.js"></script></body></html>

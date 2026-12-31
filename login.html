@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 - 法律案例管理与类案检索系统</title>
+<link rel="stylesheet" href="ui.css"><script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script></head><body class="login-body"><div class="login-box">
+<div class="login-left"><span class="login-badge">JXUFE · 数据库系统期末大项目</span>
+<h1>法律案例管理<br>与类案检索系统</h1>
+<p>面向刑事案例的结构化管理与类案辅助检索平台，基于《刑法》条款精确关联，支持多角色协同办理、状态流转与超期督办。</p>
+<div class="login-feats"><div>▸ 30 件公开匿名刑事案例 · 条款级法条关联</div>
+<div>▸ 罪名 + 条款 + 关键词加权类案相似度检索</div>
+<div>▸ 受理→指派→办理→结案全流程校验</div>
+<div>▸ 已结案卷宗全员可查，在办案件按承办人区分</div></div></div>
+<div class="login-right"><h2>账号登录</h2><div class="sub">请输入账号与密码进入系统</div>
+<form method="post" action="login.html">
+<div class="fld"><label>用户账号</label><input id="u" name="username" value="admin" placeholder="请输入用户账号"></div>
+<div class="fld"><label>登录密码</label><input id="p" name="password" type="password" value="Admin@123" placeholder="请输入登录密码"></div>
+<button class="login-btn">登 录</button></form>
+<div class="demo-title">演示账号（点击填入，不同角色可见案件不同）</div><div class="demo-list"><button type="button" class="demo-acct" onclick="fill('admin','Admin@123')"><b>张宗正 · 系统管理员</b><span>admin / Admin@123</span></button><button type="button" class="demo-acct" onclick="fill('judge01','Judge@123')"><b>李明 · 法官</b><span>judge01 / Judge@123</span></button><button type="button" class="demo-acct" onclick="fill('lawyer01','Law@123')"><b>王芳 · 律师</b><span>lawyer01 / Law@123</span></button><button type="button" class="demo-acct" onclick="fill('clerk01','Clerk@123')"><b>赵磊 · 录入员</b><span>clerk01 / Clerk@123</span></button><button type="button" class="demo-acct" onclick="fill('judge02','Judge@123')"><b>王强 · 法官</b><span>judge02 / Judge@123</span></button></div>
+</div></div>
+<script>function fill(u,p){document.getElementById('u').value=u;document.getElementById('p').value=p;}</script>
+<script src="static.js"></script></body></html>

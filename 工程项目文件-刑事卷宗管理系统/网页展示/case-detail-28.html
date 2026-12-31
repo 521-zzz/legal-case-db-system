@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>案件办理详情 - 法律案例管理与类案检索系统</title>
+<link rel="stylesheet" href="ui.css"><script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script></head><body><div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="index.html">项目首页</a> · <a href="login.html">登录 / 切换角色</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>
+<div class="sidebar">
+  <div class="logo"><div class="logo-mark">法</div><div class="logo-txt">法律案例管理系统<small>LEGAL CASE SYSTEM</small></div></div>
+  <div class="nav"><div class="nav-sep">总览</div><a href="dashboard.html" class=""><span class="ico">◫</span>仪表盘</a><div class="nav-sep">业务与管理</div><a href="cases.html" class="active"><span class="ico">▤</span>案件管理</a><a href="search.html" class=""><span class="ico">⌕</span>类案检索</a><a href="stats.html" class=""><span class="ico">◔</span>统计分析</a><a href="alerts.html" class=""><span class="ico">⚑</span>预警督办</a><div class="nav-sep">系统管理</div><a href="users.html" class="admin-only"><span class="ico">☰</span>账号权限</a></div>
+  <div class="side-foot">SQL Server 2022 · v1.0</div>
+</div>
+<div class="topbar"><div class="crumb">首页 / <b>案件管理 / 案件详情</b></div>
+  <div class="top-right"><span class="role-pill" id="curRole">系统管理员</span><span class="avatar" id="curAvatar">张</span>
+  <span id="curName">张宗正</span><a class="logout-btn" id="logoutLink" href="login.html">退出登录</a></div>
+</div>
+<div class="main"><div class="page-title">案件办理详情</div>
+<div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div><div class="scope-tip"><a href="cases.html">← 返回案件列表</a>　|　
+      在办案件 · 按承办权限查阅</div>
+    <div class="card dossier-head" id="dossierHead" data-handler="陈静" data-status="指派">
+      <div class="dossier-no">（2026）粤01刑初1028号</div>
+      <div class="dossier-title">华某故意伤害案</div>
+      <div class="dossier-sub">刑事一审案件 · 案由：故意伤害罪 · 
+        <span class="badge b-doing">指派</span></div>
+      <div class="flow" style="margin-top:14px"><span class="flow-step done">受理</span><span class="flow-arrow">→</span><span class="flow-step done">指派</span><span class="flow-arrow">→</span><span class="flow-step ">办理</span><span class="flow-arrow">→</span><span class="flow-step ">结案</span></div>
+    </div>
+    <div class="card"><div class="card-hd"><div class="card-t">卷宗基本信息</div></div>
+      <table class="dossier-info"><tbody>
+      <tr><th>案件名称</th><td>华某故意伤害案</td><th>审理法院</th><td>广州市中级人民法院（中级审级）</td></tr>
+      <tr><th>案　由</th><td>故意伤害罪</td><th>承办法官</th><td>陈静</td></tr>
+      <tr><th>立案日期</th><td class="num">2026-03-08</td>
+          <th>在办天数</th><td class="num">298 天</td></tr>
+      <tr><th>审理天数</th><td class="num">298 天</td><th>公开属性</th><td>暂未公开（办理中）</td></tr>
+      </tbody></table></div>
+    <div class="card"><div class="card-hd"><div class="card-t">基本案情</div>
+      <span style="font-size:11px;color:#9aabc0">依据公开裁判文书摘要整理，当事人信息已匿名化</span></div>
+      <div class="fact-box">2026年3月某日，被告人华某与被害人因债务纠纷发生肢体冲突，致被害人面部软组织挫伤及轻微脑震荡。公安机关已立案并完成初查，现处于指派承办法官阶段。</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-hd"><div class="card-t">当事人信息（被告人）</div></div>
+        <table><thead><tr><th>姓名</th><th>性别</th><th>年龄</th><th>证件号码（脱敏）</th></tr></thead><tbody><tr><td>华某</td><td>男</td><td class='num'>37</td><td class='num'>440106********0189</td></tr></tbody></table>
+        <div style="margin-top:14px"><div class="card-t" style="margin-bottom:6px">审理进展</div>
+        <div class="verdict-box">案件尚在办理中，暂无生效裁判结果</div></div></div>
+      <div class="card"><div class="card-hd"><div class="card-t">办理流程记录</div></div>
+        <div class="timeline"><div class="tl-item"><div class="tl-t">受理 · 赵磊</div><div class="tl-d">2026-03-08 09:00　案卷材料接收并立案</div></div><div class="tl-item"><div class="tl-t">指派 · 张宗正</div><div class="tl-d">2026-03-10 10:00　指派承办法官</div></div></div></div></div>
+    <div class="card"><div class="card-hd"><div class="card-t">法律依据（《中华人民共和国刑法》条款）</div></div>
+      <table><thead><tr><th style="width:130px">条款号</th><th>条文内容</th></tr></thead><tbody><tr><td><b>第234条</b></td><td style='white-space:normal;line-height:1.8'>故意伤害他人身体的，处三年以下有期徒刑、拘役或者管制。犯前款罪，致人重伤的，处三年以上十年以下有期徒刑；致人死亡或者以特别残忍手段致人重伤造成严重残疾的，处十年以上有期徒刑、无期徒刑或者死刑。本法另有规定的，依照规定。</td></tr></tbody></table></div></div>
+<script></script><script src="ui.js"></script>
+<script>if(window.__DATA__ && window.bootCharts) window.bootCharts(window.__DATA__);if(window.bootSearch) window.bootSearch(window.__DATA__ && window.__DATA__.catalog);</script>
+<script src="data.js"></script><script src="static.js"></script></body></html>

@@ -1,0 +1,40 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>逻辑结构设计</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    <Box style={{ height: 140, flexDirection: 'row', gap: 20 }}>
+      {[
+        ['16', '规范化业务表', '遵循第三范式（3NF）'],
+        ['14', '外键约束', '保证跨表引用完整性'],
+        ['7', 'CHECK 约束', '限制状态与日期一致性'],
+        ['5', '唯一约束', '防止账号与关联重复'],
+      ].map((k, i) => (
+        <Box key={i} style={{ flex: 1, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: '16px 20px', justifyContent: 'center', gap: 4 }}>
+          <Text style={{ fontSize: 48, color: '#A31F34', fontWeight: 'bold', lineHeight: 1.1 }}>{k[0]}</Text>
+          <Text style={{ fontSize: 20, color: '#221A1D', fontWeight: 'bold' }}>{k[1]}</Text>
+          <Text style={{ fontSize: 16, color: '#5A4A50' }}>{k[2]}</Text>
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ height: 250, flexDirection: 'row', gap: 20 }}>
+      <Box style={{ width: 580, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 24, gap: 12 }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>关系模式转换</Text>
+        <Text style={{ fontSize: 19, color: '#5A4A50', lineHeight: 1.55 }}>主表 [Case] 记录案号、案由、立案与结案日期、办理状态和基本案情；Defendant、Progress、Alert 等以 case_id 外码关联。Crime、Statute 通过 CaseCrime、CaseStatute 中间表消解多对多联系，避免冗余与更新异常。</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 24, gap: 12 }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>索引与视图</Text>
+        <Text style={{ fontSize: 19, color: '#5A4A50', lineHeight: 1.55 }}>建立 6 个非聚簇索引，覆盖案件状态、法院、罪名、立案日期与检索条件；视图 V_CaseFullInfo 联合案件、法院、罪名、法条与承办人信息，为应用端卷宗详情与类案检索提供统一数据入口。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: 108, background: '#A31F34', padding: '0 28px', justifyContent: 'center', gap: 6 }}>
+      <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>设计判断</Text>
+      <Text style={{ fontSize: 19, color: '#F9ECEE' }}>主码、外码与 CHECK 约束共同保障受理→指派→办理→结案状态流转的合法性，并为加权检索与多维统计建立稳定数据结构。</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>06</Text>
+  </Box>
+</Slide>

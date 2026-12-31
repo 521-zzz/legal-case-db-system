@@ -1,0 +1,27 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>类案检索与统计可视化</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', flexDirection: 'row', gap: 20 }}>
+    <Box style={{ width: 700, height: 520, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 10, gap: 8 }}>
+      <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold' }}>类案检索页 · 罪名联想与相似度排序</Text>
+      <Image src="assets/ui_search.png" style={{ width: 672, height: 420, objectFit: 'contain', background: '#FFFFFF' }} />
+      <Text style={{ fontSize: 17, color: '#5A4A50' }}>输入罪名、法条与案情关键词，自动联想候选罪名，输出相似度、命中罪名与卷宗入口；无匹配罪名时给出明确提示，不返回无关案例。</Text>
+    </Box>
+    <Box style={{ flex: 1, height: 520, justifyContent: 'space-between' }}>
+      <Box style={{ height: 310, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 10, gap: 8 }}>
+        <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold' }}>统计分析页 · 图表交互</Text>
+        <Image src="assets/ui_stats.png" style={{ width: 432, height: 270, objectFit: 'contain', background: '#FFFFFF' }} />
+      </Box>
+      <Box style={{ height: 190, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: 18, gap: 8 }}>
+        <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>可视化交互设计</Text>
+        <Text style={{ fontSize: 18, color: '#5A4A50', lineHeight: 1.5 }}>法院占比图配颜色图例与百分比标注；悬停显示明细，点击法院、状态或罪名分布即可下钻到对应案件清单，统计结果实时随角色权限过滤。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>09</Text>
+  </Box>
+</Slide>

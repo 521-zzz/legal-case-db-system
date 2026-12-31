@@ -1,0 +1,30 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>概念结构设计</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', flexDirection: 'row', gap: 24 }}>
+    <Box style={{ width: 520, height: 520, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 12, justifyContent: 'center', alignItems: 'center' }}>
+      <Image src="assets/er.png" style={{ width: 480, height: 448, objectFit: 'contain' }} />
+    </Box>
+    <Box style={{ flex: 1, height: 520, justifyContent: 'space-between' }}>
+      <Box style={{ height: 150, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: 20, gap: 10 }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>实体与属性</Text>
+        <Text style={{ fontSize: 19, color: '#5A4A50', lineHeight: 1.5 }}>围绕案件办理与法律依据确定 10 个核心实体：用户、角色、案件、被告人、罪名、法条、法院、承办人、办理记录、检索日志；每个实体单独绘制属性图，明确主码与关键属性。</Text>
+      </Box>
+      <Box style={{ height: 150, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 20, gap: 10 }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>联系分析</Text>
+        <Text style={{ fontSize: 19, color: '#5A4A50', lineHeight: 1.5 }}>案件与罪名、法条均为多对多联系，通过 CaseCrime、CaseStatute 中间表消解；一名承办人负责多件案件，一件案件产生多条办理进度与预警记录。</Text>
+      </Box>
+      <Box style={{ height: 180, background: '#FBF1F3', border: '1px solid #E0D6D9', padding: 20, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>E-R 图设计结论</Text>
+        <Text style={{ fontSize: 19, color: '#5A4A50', lineHeight: 1.5 }}>ER 图完整刻画实体、联系与基数约束，并直接支撑第 3 章关系模式转换；法律依据精确到《刑法》条款，罪名与法条可组合参与相似度计算。</Text>
+        <Text style={{ fontSize: 17, color: '#A31F34', fontWeight: 'bold' }}>10 个实体 · 多对多中间表 · 条款级关联</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>05</Text>
+  </Box>
+</Slide>

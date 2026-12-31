@@ -1,0 +1,36 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>预警督办与成果总结</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    <Box style={{ height: 360, flexDirection: 'row', gap: 20 }}>
+      <Box style={{ width: 580, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 10, gap: 8 }}>
+        <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold' }}>预警督办页 · 超期标准与处置闭环</Text>
+        <Image src="assets/ui_alert.png" style={{ width: 552, height: 318, objectFit: 'contain', background: '#FFFFFF' }} />
+      </Box>
+      <Box style={{ flex: 1, gap: 14 }}>
+        <Box style={{ height: 110, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: 16, gap: 6 }}>
+          <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>超期督办</Text>
+          <Text style={{ fontSize: 18, color: '#5A4A50' }}>立案后 90 天仍未结案自动列入清单，展示超期天数与承办法官，结案后自动销号；律师不可见在办预警。</Text>
+        </Box>
+        <Box style={{ height: 110, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 16, gap: 6 }}>
+          <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>在线演示</Text>
+          <Text style={{ fontSize: 18, color: '#5A4A50' }}>https://521-zzz.github.io/legal-case-db-system/<br />账号 admin / Admin@123，支持四类角色切换体验</Text>
+        </Box>
+        <Box style={{ height: 110, background: '#FBF1F3', border: '1px solid #E0D6D9', padding: 16, gap: 6 }}>
+          <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>交付材料</Text>
+          <Text style={{ fontSize: 18, color: '#5A4A50' }}>项目报告 Word / PDF、汇报 PPT、工程项目文件（应用源码 + LegalCaseDB.bak 数据库备份）</Text>
+        </Box>
+      </Box>
+    </Box>
+    <Box style={{ height: 138, background: '#A31F34', padding: '0 28px', justifyContent: 'center', gap: 8 }}>
+      <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>总结</Text>
+      <Text style={{ fontSize: 19, color: '#F9ECEE', lineHeight: 1.5 }}>系统以 16 张规范化表与条款级罪名法条关联为基础，通过 2 个存储过程、2 个触发器和四类角色权限，完整实现刑事卷宗管理、类案检索、多维统计与超期督办，并在 SQL Server 与 Web 应用端完成实跑验证。</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>10</Text>
+  </Box>
+</Slide>

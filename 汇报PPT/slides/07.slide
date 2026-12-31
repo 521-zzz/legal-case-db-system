@@ -1,0 +1,34 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>数据库实现核心</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    <Box style={{ height: 356, flexDirection: 'row', gap: 20 }}>
+      <Box style={{ width: 580, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 10, justifyContent: 'center', alignItems: 'center' }}>
+        <Image src="assets/arch.png" style={{ width: 550, height: 330, objectFit: 'contain' }} />
+      </Box>
+      <Box style={{ flex: 1, gap: 16 }}>
+        <Box style={{ height: 170, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: 20, gap: 8 }}>
+          <Text style={{ fontSize: 23, color: '#A31F34', fontWeight: 'bold' }}>2 个实用存储过程</Text>
+          <Text style={{ fontSize: 18, color: '#5A4A50', lineHeight: 1.5 }}>usp_SearchSimilarCases：罪名 40 + 法条 40 + 案情关键词 20 加权评分，支持罪名简称与别名，无匹配罪名不返回无关结果。<br />usp_CaseStatistics：按法院、罪名大类、年份多维聚合统计。</Text>
+        </Box>
+        <Box style={{ height: 170, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 20, gap: 8 }}>
+          <Text style={{ fontSize: 23, color: '#A31F34', fontWeight: 'bold' }}>2 个业务触发器</Text>
+          <Text style={{ fontSize: 18, color: '#5A4A50', lineHeight: 1.5 }}>trg_Progress_CaseStatus：校验受理→指派→办理→结案流转并同步案件状态。<br />trg_Case_OverdueAlert：立案满 90 天未结案自动写入督办预警，同案只提醒一次，结案后销号。</Text>
+        </Box>
+      </Box>
+    </Box>
+    <Box style={{ height: 148, background: '#FBF1F3', border: '1px solid #E0D6D9', padding: '14px 20px', flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+      <Image src="assets/sql_search.png" style={{ width: 320, height: 118, objectFit: 'contain', background: '#FFFFFF' }} />
+      <Box style={{ flex: 1, gap: 8 }}>
+        <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>SQL Server 2022 实跑验证</Text>
+        <Text style={{ fontSize: 18, color: '#5A4A50', lineHeight: 1.5 }}>全部建表、约束、索引、视图、存储过程与触发器均在 localhost 实例真实执行；非法状态流转被拒绝，超期预警生成 7 条待督办记录，类案检索结果按相似度降序返回并展示命中罪名。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>07</Text>
+  </Box>
+</Slide>

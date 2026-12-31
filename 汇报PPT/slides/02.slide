@@ -1,0 +1,30 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>汇报目录</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    {[
+      ['01', '选题背景与需求分析', '业务痛点、四类角色权限、功能模块分解与系统运行环境'],
+      ['02', '概念与逻辑结构设计', '10 个实体及属性、E-R 联系、16 张关系模式与约束设计'],
+      ['03', '数据库实现核心', '索引视图、类案检索与多维统计存储过程、状态与超期触发器'],
+      ['04', '系统实现与界面展示', '登录、案件卷宗办理、类案检索、统计可视化与预警督办'],
+      ['05', '成果总结与在线演示', '数据规模、实跑验证、公开访问入口与团队分工'],
+    ].map((row, i) => (
+      <Box key={i} style={{ height: 98, width: '100%', flexDirection: 'row', alignItems: 'center', gap: 24, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: '0 24px' }}>
+        <Box style={{ width: 64, height: 64, background: '#A31F34', justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ fontSize: 26, color: '#FFFFFF', fontWeight: 'bold' }}>{row[0]}</Text>
+        </Box>
+        <Box style={{ flex: 1, gap: 8 }}>
+          <Text style={{ fontSize: 26, color: '#221A1D', fontWeight: 'bold' }}>{row[1]}</Text>
+          <Text style={{ fontSize: 18, color: '#5A4A50' }}>{row[2]}</Text>
+        </Box>
+        <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>0{i + 1}</Text>
+      </Box>
+    ))}
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>02</Text>
+  </Box>
+</Slide>

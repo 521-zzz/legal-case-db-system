@@ -4,7 +4,7 @@
 """
 import os, re, json, html, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 import pyodbc
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -51,7 +51,8 @@ def visible_where(u):
     if role == "律师":
         return "v.status = N'结案'", ()
     if role == "法官":
-        return "(v.status = N'结案' OR v.handler_name = ?)", (name,)
+        safe = name.replace("'", "''")
+        return f"(v.status = N'结案' OR v.handler_name = N'{safe}')", ()
     return "1=1", ()   # 管理员全量；录入员可见在办与结案以登记办理记录
 
 
@@ -584,25 +585,50 @@ def alerts_page(u):
     return layout(u, "预警督办", "预警督办", "/alerts", body)
 
 
-def users_page(u):
+def users_page(u, msg="", ok=False):
     if u["role_name"] != "系统管理员":
         return layout(u, "无权访问", "系统管理", "/users",
                       '<div class="card"><div class="card-t">仅系统管理员可查看账号权限管理</div>'
                       '<div class="notice-d" style="margin-top:10px">如需调整账号或角色，请联系系统管理员。</div></div>')
     rows = q("SELECT u.user_id,u.username,u.name,r.role_name,u.phone,u.email FROM dbo.[User] u JOIN dbo.Role r ON r.role_id=u.role_id ORDER BY u.user_id")
-    roles = q("SELECT role_name,description FROM dbo.Role ORDER BY role_id")
+    roles = q("SELECT role_id,role_name,description FROM dbo.Role ORDER BY role_id")
     trs = "".join(f"<tr><td class='num'>{r['user_id']}</td><td><b>{s(r['username'])}</b></td><td>{s(r['name'])}</td>"
                   f"<td><span class='badge b-doing'>{s(r['role_name'])}</span></td><td>{s(r['phone'])}</td><td>{s(r['email'])}</td>"
                   f"<td><span class='badge b-closed'>启用</span></td></tr>" for r in rows)
     rrs = "".join(f"<div class='notice-row'><div class='notice-ic' style='background:#eaf3ff;color:#2b7de9'>☰</div>"
                   f"<div><div class='notice-t'>{s(r['role_name'])}</div><div class='notice-d'>{s(r['description'])}</div></div></div>" for r in roles)
-    body = f"""<div id="adminOnly"><div class="scope-tip">本页仅系统管理员可见，用于维护办案账号与角色分工；普通角色登录后不显示该菜单</div>
-    <div class="grid-32"><div class="card"><div class="card-hd"><div class="card-t">系统账号列表（共 {len(rows)} 个）</div></div>
+    role_opts = "".join(f"<option value='{r['role_id']}'>{s(r['role_name'])}</option>" for r in roles)
+    tip = (f'<div class="scope-tip" style="{"#e9f8f0;border-color:#c8ebdd;color:#16805d" if ok else "#fff4ea;border-color:#f7dcc2;color:#b96a1b"}">'
+           f'{s(msg)}</div>') if msg else ""
+    body = f"""{tip}<div id="adminOnly"><div class="scope-tip">本页仅系统管理员可见，用于维护办案账号与角色分工、统一开户；普通角色登录后不显示该菜单</div>
+    <div class="grid-32"><div class="card"><div class="card-hd"><div class="card-t">系统账号列表（共 {len(rows)} 个）</div>
+      <button type="button" class="btn btn-primary" id="openAddUserBtn">＋ 新增账号</button></div>
       <table><thead><tr><th>编号</th><th>用户账号</th><th>姓名</th><th>角色</th><th>联系电话</th><th>邮箱</th><th>状态</th></tr></thead>
       <tbody>{trs}</tbody></table></div>
     <div class="card"><div class="card-hd"><div class="card-t">角色与案件可见范围</div></div>{rrs}
       <div class="notice-d" style="margin-top:10px;line-height:1.9">
-      已结案公开卷宗所有角色均可查阅；在办案件按角色区分：法官仅见本人承办案件，录入员可登记办理记录，律师仅检索已公开裁判文书。</div></div></div></div>"""
+      已结案公开卷宗所有角色均可查阅；在办案件按角色区分：法官仅见本人承办案件，录入员可登记办理记录，律师仅检索已公开裁判文书。</div></div></div></div>
+    <div class="modal-mask" id="addUserModal"><div class="modal-box">
+      <div class="modal-hd"><b>新增系统账号</b><button type="button" class="modal-close" id="closeAddUserBtn">×</button></div>
+      <form method="post" action="/users/add" id="addUserForm">
+        <div class="modal-body">
+          <div class="fld"><label>用户账号（3～30 位字母、数字或下划线）</label><input name="username" required pattern="[A-Za-z0-9_]{{3,30}}" placeholder="如 judge04"></div>
+          <div class="modal-grid"><div class="fld"><label>姓名</label><input name="name" required placeholder="请输入姓名"></div>
+          <div class="fld"><label>角色</label><select name="role_id" class="sel modal-sel">{role_opts}</select></div></div>
+          <div class="modal-grid"><div class="fld"><label>联系电话</label><input name="phone" required placeholder="请输入联系电话"></div>
+          <div class="fld"><label>邮箱</label><input name="email" type="email" required placeholder="请输入邮箱"></div></div>
+          <div class="fld"><label>初始登录密码</label><input name="password" type="text" required placeholder="请设置初始密码"></div>
+        </div>
+        <div class="modal-ft"><button type="button" class="btn btn-light" id="cancelAddUserBtn">取消</button><button type="submit" class="btn btn-primary">确认开户</button></div>
+      </form></div></div>
+    <script>(function(){{
+      var m=document.getElementById('addUserModal');
+      function close(){{m.classList.remove('show');}}
+      document.getElementById('openAddUserBtn').onclick=function(){{m.classList.add('show');}};
+      document.getElementById('closeAddUserBtn').onclick=close;
+      document.getElementById('cancelAddUserBtn').onclick=close;
+      m.addEventListener('click',function(e){{if(e.target===m)close();}});
+    }})();</script>"""
     return layout(u, "账号权限", "账号权限", "/users", body)
 
 
@@ -661,7 +687,7 @@ class Handler(BaseHTTPRequestHandler):
                                                      qs.get("keywords", ["盗窃,窃取,现金"])[0])),
             "/stats": lambda: self.send(stats_page(u)),
             "/alerts": lambda: self.send(alerts_page(u)),
-            "/users": lambda: self.send(users_page(u)),
+            "/users": lambda: self.send(users_page(u, qs.get("msg", [""])[0], qs.get("ok", ["0"])[0] == "1")),
         }
         if p.startswith("/case/"):
             try:
@@ -690,6 +716,34 @@ class Handler(BaseHTTPRequestHandler):
             return self.redirect("/login")
         if p == "/search":
             return self.send(search_page(u, f.get("crime", ""), f.get("articles", ""), f.get("keywords", "")))
+        if p == "/users/add":
+            if u["role_name"] != "系统管理员":
+                return self.send("无权访问", status=403)
+            un = f.get("username", "").strip()
+            name = f.get("name", "").strip()
+            pw = f.get("password", "").strip()
+            phone = f.get("phone", "").strip()
+            email = f.get("email", "").strip()
+            role_id = f.get("role_id", "").strip()
+            err = ""
+            if not re.match(r"^[A-Za-z0-9_]{3,30}$", un):
+                err = "用户账号须为 3～30 位字母、数字或下划线"
+            elif not name or not pw or not phone or not email:
+                err = "姓名、初始密码、联系电话和邮箱均不能为空"
+            elif not role_id.isdigit() or not q("SELECT role_id FROM dbo.Role WHERE role_id=?", (int(role_id),)):
+                err = "请选择有效角色"
+            elif q("SELECT user_id FROM dbo.[User] WHERE username=?", (un,)):
+                err = "用户账号「" + un + "」已存在"
+            if err:
+                return self.redirect("/users?ok=0&msg=" + quote(err))
+            cn = pyodbc.connect(CONN)
+            try:
+                cn.execute("INSERT INTO dbo.[User](username,password,name,phone,email,role_id) VALUES (?,?,?,?,?,?)",
+                           (un, pw, name, phone, email, int(role_id)))
+                cn.commit()
+            finally:
+                cn.close()
+            return self.redirect("/users?ok=1&msg=" + quote("账号「" + un + "」已创建，可使用初始密码登录"))
         self.send("Not Found", status=404)
 
 

@@ -1,0 +1,25 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 96, width: '100%', background: '#A31F34', padding: '0 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>江西财经大学 · 软件学院</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>数据库系统（双语·中瑞）期末大项目</Text>
+  </Box>
+  <Box style={{ height: 430, width: '100%', padding: '60px 80px 0 80px', justifyContent: 'center' }}>
+    <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold', letterSpacing: 2 }}>项目汇报 · 2026—2027 学年第一学期</Text>
+    <Box style={{ height: 28 }} />
+    <Text style={{ fontSize: 64, color: '#221A1D', fontWeight: 'bold', lineHeight: 1.2 }}>刑事卷宗管理系统</Text>
+    <Box style={{ height: 16 }} />
+    <Text style={{ fontSize: 28, color: '#5A4A50', lineHeight: 1.4 }}>法律案例管理与类案检索系统 · 数据库设计与应用实现</Text>
+    <Box style={{ height: 32 }} />
+    <Box style={{ width: 180, height: 4, background: '#A31F34' }} />
+  </Box>
+  <Box style={{ height: 194, width: '100%', background: '#FBF1F3', padding: '28px 80px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E0D6D9' }}>
+    <Box style={{ gap: 8 }}>
+      <Text style={{ fontSize: 16, color: '#A08B92' }}>团队成员</Text>
+      <Text style={{ fontSize: 22, color: '#221A1D', fontWeight: 'bold' }}>张宗正 0242719（组长） · 周唐弘珂 0242722 · 龙静之 0242740</Text>
+    </Box>
+    <Box style={{ gap: 8, alignItems: 'flex-end' }}>
+      <Text style={{ fontSize: 16, color: '#A08B92' }}>提交时间</Text>
+      <Text style={{ fontSize: 22, color: '#221A1D', fontWeight: 'bold' }}>2027 年 1 月</Text>
+    </Box>
+  </Box>
+</Slide>

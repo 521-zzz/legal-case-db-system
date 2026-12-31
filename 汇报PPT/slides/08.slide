@@ -1,0 +1,29 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>系统实现与卷宗办理</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    <Box style={{ height: 380, flexDirection: 'row', gap: 20 }}>
+      <Box style={{ width: 580, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 10, gap: 8 }}>
+        <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold' }}>仪表盘分析页 · 按角色实时过滤</Text>
+        <Image src="assets/ui_dashboard.png" style={{ width: 552, height: 330, objectFit: 'contain', background: '#FFFFFF' }} />
+      </Box>
+      <Box style={{ flex: 1, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 10, gap: 8 }}>
+        <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold' }}>案件办理详情页 · 卷宗与基本案情</Text>
+        <Image src="assets/ui_case.png" style={{ width: 552, height: 330, objectFit: 'contain', background: '#FFFFFF' }} />
+      </Box>
+    </Box>
+    <Box style={{ height: 126, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: '0 24px', flexDirection: 'row', alignItems: 'center', gap: 24 }}>
+      <Box style={{ width: 4, height: 86, background: '#A31F34' }} />
+      <Box style={{ flex: 1, gap: 8 }}>
+        <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>卷宗详情与权限隔离</Text>
+        <Text style={{ fontSize: 19, color: '#5A4A50', lineHeight: 1.5 }}>应用端采用 Python 标准库 HTTP 服务与 pyodbc 直连 LegalCaseDB；30 件卷宗均含基本案情、罪名法条关联与办理进度，已结案全员可查，在办案件按承办人区分，律师仅可见已结案公开卷宗。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>08</Text>
+  </Box>
+</Slide>

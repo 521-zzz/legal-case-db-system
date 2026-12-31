@@ -1,0 +1,50 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>选题背景与需求分析</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    <Box style={{ height: 280, flexDirection: 'row', gap: 20 }}>
+      <Box style={{ width: 560, background: '#FBF7F8', border: '1px solid #E0D6D9', padding: 24, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>业务痛点</Text>
+        <Text style={{ fontSize: 20, color: '#5A4A50', lineHeight: 1.55 }}>裁判文书公开后，司法机关与律师积累了大量刑事案例；人工建档与表格检索存在案件信息分散、罪名与法条难以对应、相似案例比对效率低、办理进度缺乏跟踪、多维统计不足等问题，难以支撑类案同判与司法数据研判。</Text>
+        <Text style={{ fontSize: 18, color: '#A31F34', fontWeight: 'bold' }}>目标：结构化管理 + 条款级类案检索 + 全程留痕</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 24, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 24, color: '#A31F34', fontWeight: 'bold' }}>四类角色与访问边界</Text>
+        <Text style={{ fontSize: 20, color: '#5A4A50', lineHeight: 1.5 }}>管理员：全量数据与账号权限维护<br />法官：本人承办在办案件 + 全部已结案<br />录入员：全部在办与已结案信息录入<br />律师：仅已结案公开卷宗，不接触在办状态</Text>
+        <Text style={{ fontSize: 18, color: '#A08B92' }}>已判决公开查阅 · 在办按承办权限隔离</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: 122, flexDirection: 'row', gap: 16 }}>
+      {[
+        ['案件管理', '受理→指派→办理→结案，卷宗详情与基本案情完整留痕'],
+        ['类案检索', '罪名 40 + 法条 40 + 关键词 20 加权相似度，罪名联想'],
+        ['统计分析', '法院、罪名大类、年份多维聚合，图表悬停与点击下钻'],
+        ['权限与预警', '四角色隔离，立案满 90 天未结案自动列入督办清单'],
+      ].map((c, i) => (
+        <Box key={i} style={{ flex: 1, background: '#F9ECEE', border: '1px solid #E0D6D9', padding: 16, gap: 8 }}>
+          <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>{c[0]}</Text>
+          <Text style={{ fontSize: 17, color: '#5A4A50', lineHeight: 1.45 }}>{c[1]}</Text>
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ height: 110, background: '#A31F34', padding: '0 28px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      {[
+        ['30 件', '公开匿名刑事卷宗'],
+        ['16 张', '规范化业务表'],
+        ['108 条', '办理进度记录'],
+        ['4 类', '角色权限隔离'],
+      ].map((k, i) => (
+        <Box key={i} style={{ alignItems: 'center', gap: 4 }}>
+          <Text style={{ fontSize: 36, color: '#FFFFFF', fontWeight: 'bold' }}>{k[0]}</Text>
+          <Text style={{ fontSize: 16, color: '#F9ECEE' }}>{k[1]}</Text>
+        </Box>
+      ))}
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>04</Text>
+  </Box>
+</Slide>

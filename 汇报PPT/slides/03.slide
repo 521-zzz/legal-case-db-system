@@ -1,0 +1,39 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: 80, width: '100%', background: '#A31F34', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>团队与分工</Text>
+    <Text style={{ fontSize: 16, color: '#F9ECEE' }}>刑事卷宗管理系统</Text>
+  </Box>
+  <Box style={{ height: 580, width: '100%', padding: '28px 40px 16px 40px', justifyContent: 'space-between' }}>
+    <Box style={{ height: 72, background: '#F9ECEE', borderLeft: '4px solid #A31F34', padding: '0 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 22, color: '#221A1D' }}>三人协作完成需求分析、数据库建模、SQL Server 实跑、应用端开发与报告撰写，贡献率按实际工作量分配。</Text>
+    </Box>
+    <Box style={{ height: 300, flexDirection: 'row', gap: 20 }}>
+      {[
+        ['张宗正', '0242719', '组长 · 60%', '总体方案与数据库设计；16 张表、约束、索引、视图、存储过程与触发器；应用端与公开站点；报告统稿'],
+        ['周唐弘珂', '0242722', '成员 · 30%', '业务需求分析与角色权限梳理；E-R 图与实体属性图；类案检索规则与卷宗详情数据整理；界面测试'],
+        ['龙静之', '0242740', '成员 · 10%', '公开匿名刑事案例与《刑法》条款核对；基本案情编写；统计图表数据校验与文档排版校对'],
+      ].map((m, i) => (
+        <Box key={i} style={{ flex: 1, background: '#FFFFFF', border: '1px solid #E0D6D9', padding: 24, justifyContent: 'space-between' }}>
+          <Box style={{ gap: 10 }}>
+            <Text style={{ fontSize: 28, color: '#221A1D', fontWeight: 'bold' }}>{m[0]}</Text>
+            <Text style={{ fontSize: 18, color: '#A08B92' }}>学号 {m[1]}</Text>
+            <Text style={{ fontSize: 22, color: '#A31F34', fontWeight: 'bold' }}>{m[2]}</Text>
+          </Box>
+          <Box style={{ height: 1, background: '#E0D6D9' }} />
+          <Text style={{ fontSize: 20, color: '#5A4A50', lineHeight: 1.5 }}>{m[3]}</Text>
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ height: 118, background: '#FBF1F3', border: '1px solid #E0D6D9', padding: '0 28px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Box style={{ gap: 6 }}>
+        <Text style={{ fontSize: 20, color: '#A31F34', fontWeight: 'bold' }}>统一交付 · 同一小组提交相同材料</Text>
+        <Text style={{ fontSize: 18, color: '#5A4A50' }}>项目报告（Word / PDF）、汇报 PPT、工程项目文件（源码 + 数据库备份）</Text>
+      </Box>
+      <Text style={{ fontSize: 44, color: '#A31F34', fontWeight: 'bold' }}>100%</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 60, width: '100%', padding: '0 40px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E0D6D9' }}>
+    <Text style={{ fontSize: 14, color: '#A08B92' }}>数据库系统 · 期末大项目</Text>
+    <Text style={{ fontSize: 15, color: '#A31F34', fontWeight: 'bold' }}>03</Text>
+  </Box>
+</Slide>

@@ -572,10 +572,10 @@ def alerts_page(u):
       <div class="notice-t"><a href="/case/{r['case_id']}">{s(r['case_name'])}</a><span class="tag">已超期 {r['overdue_days']} 天</span></div>
       <div class="notice-d">承办法官：{s(r['handler_name'])}　|　当前状态：{s(r['status'])}　|　提醒时间：{str(r['alert_time'])[:16]}</div></div>
       <a class="btn btn-light" href="/case/{r['case_id']}">查看卷宗</a></div>""" for r in rows)
-    body = f"""<div class="scope-tip">超期标准：立案后 90 天仍未结案</div>
-    <div class="card"><div class="card-hd"><div class="card-t">待督办案件（共 {len(rows)} 件）</div>
+    body = f"""<div class="card"><div class="card-hd"><div class="card-t">待督办案件（共 {len(rows)} 件）</div>
       <span style="font-size:11px;color:#9aabc0">按超期提醒时间排序</span></div>
-      {items or '<div class="notice-d">当前无超期督办事项</div>'}</div>
+      {items or '<div class="notice-d">当前无超期督办事项</div>'}
+      <div class="notice-d" style="padding:10px 4px 2px;border-top:1px solid #f0f3f8">超期标准：立案后 90 天仍未结案</div></div>
     <div class="card"><div class="card-hd"><div class="card-t">督办处置流程</div>
       <span style="font-size:11px;color:#9aabc0">自动提醒 · 闭环销号</span></div>
       <div class="flow" style="margin-bottom:8px"><span class="flow-step">自动提醒</span><span class="flow-arrow">→</span><span class="flow-step">法官核实</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>

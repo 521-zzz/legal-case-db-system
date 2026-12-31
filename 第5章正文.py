@@ -23,8 +23,7 @@ add_table(["配置项", "技术选型", "说明"], [
 ], [Cm(2.8), Cm(5.2), Cm(7.8)], bold_first=True)
 
 add_para("为便于评审随时在线查看，本系统另提供免后端只读演示网页："
-         "https://521-zzz.github.io/legal-case-db-system/"
-         "（备用镜像：https://legal-case-db.app.workbuddy.host/?sharecode=7V6P2GBFLK），"
+         "https://521-zzz.github.io/legal-case-db-system/，"
          "完整工程源码、数据库脚本与报告文件见 https://github.com/521-zzz/legal-case-db-system。"
          "在线网页为只读快照，交互式增删查改需按表 5.1 在本机部署运行。")
 

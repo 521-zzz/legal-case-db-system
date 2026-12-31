@@ -125,7 +125,7 @@
     var base = tip.textContent || "";
     var detail = base.indexOf("鼠标悬停") >= 0 ? "　|　鼠标悬停可查看数值，点击图形可下钻案件"
       : base.indexOf("点击案件名称") >= 0 ? "　|　点击案件名称可查阅完整卷宗与基本案情"
-      : base.indexOf("超期标准") >= 0 ? "　|　超期标准：立案后 90 天仍未结案　|　系统自动核对并列入督办清单，案件办结后自动销号"
+      : base.indexOf("超期标准") >= 0 ? "　|　超期标准：立案后 90 天仍未结案"
       : "";
     tip.innerHTML = "当前身份：<b>" + esc(u.name) + "</b>（" + esc(u.role) + "）｜可见范围：" + ruleText()
       + detail + '　|　<a href="login.html" onclick="event.preventDefault();logout()">切换账号 / 退出</a>';

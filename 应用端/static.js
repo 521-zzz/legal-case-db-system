@@ -34,6 +34,11 @@
     return;
   }
 
+  // 支持 ?user=admin / judge01 等参数直接以指定角色进入（便于演示与截图）
+  var qm = /[?&]user=([a-z0-9]+)/.exec(location.search);
+  if (qm && ACCTS[qm[1]]) {
+    setUser({ username: qm[1], name: ACCTS[qm[1]].name, role: ACCTS[qm[1]].role });
+  }
   var u = getUser();
   if (!u) { location.href = LOGIN; return; }
 

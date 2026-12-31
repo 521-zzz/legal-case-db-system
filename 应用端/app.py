@@ -340,7 +340,7 @@ def case_detail_page(u, cid):
     </div>
     <div class="card"><div class="card-hd"><div class="card-t">卷宗基本信息</div></div>
       <table class="dossier-info"><tbody>
-      <tr><th>案件名称</th><td>{s(r['case_name'])}</td><th>审理法院</th><td>{s(r['court_name'])}（{s(r['level'])}人民法院）</td></tr>
+      <tr><th>案件名称</th><td>{s(r['case_name'])}</td><th>审理法院</th><td>{s(r['court_name'])}（{s(r['level'])}审级）</td></tr>
       <tr><th>案　由</th><td>{s('、'.join(crimes) or '待关联')}</td><th>承办法官</th><td>{s(r['handler_name'])}</td></tr>
       <tr><th>立案日期</th><td class="num">{str(r['filing_date'])[:10]}</td>
           <th>{'裁判日期' if closed else '在办天数'}</th><td class="num">{str(r['closing_date'])[:10] if closed and r['closing_date'] else (str(r['handle_days']) + ' 天')}</td></tr>

@@ -11,13 +11,27 @@
   <span id="curName">张宗正</span><a class="logout-btn" id="logoutLink" href="login.html">退出登录</a></div>
 </div>
 <div class="main"><div class="page-title">账号权限</div>
-<div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div><div id="adminOnly"><div class="scope-tip">本页仅系统管理员可见，用于维护办案账号与角色分工；普通角色登录后不显示该菜单</div>
-    <div class="grid-32"><div class="card"><div class="card-hd"><div class="card-t">系统账号列表（共 6 个）</div></div>
+<div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div><div class="scope-tip" id="addUserTip" style="display:none"></div><div id="adminOnly"><div class="scope-tip">本页仅系统管理员可见，用于维护办案账号与角色分工、统一开户；普通角色登录后不显示该菜单</div>
+    <div class="grid-32"><div class="card"><div class="card-hd"><div class="card-t">系统账号列表（共 6 个）</div>
+      <button type="button" class="btn btn-primary" id="openAddUserBtn">＋ 新增账号</button></div>
       <table><thead><tr><th>编号</th><th>用户账号</th><th>姓名</th><th>角色</th><th>联系电话</th><th>邮箱</th><th>状态</th></tr></thead>
       <tbody><tr><td class='num'>1</td><td><b>admin</b></td><td>张宗正</td><td><span class='badge b-doing'>系统管理员</span></td><td>13800000001</td><td>admin@lawcase.cn</td><td><span class='badge b-closed'>启用</span></td></tr><tr><td class='num'>2</td><td><b>judge01</b></td><td>李明</td><td><span class='badge b-doing'>法官</span></td><td>13800000002</td><td>judge01@lawcase.cn</td><td><span class='badge b-closed'>启用</span></td></tr><tr><td class='num'>3</td><td><b>lawyer01</b></td><td>王芳</td><td><span class='badge b-doing'>律师</span></td><td>13800000003</td><td>lawyer01@lawcase.cn</td><td><span class='badge b-closed'>启用</span></td></tr><tr><td class='num'>4</td><td><b>clerk01</b></td><td>赵磊</td><td><span class='badge b-doing'>录入员</span></td><td>13800000004</td><td>clerk01@lawcase.cn</td><td><span class='badge b-closed'>启用</span></td></tr><tr><td class='num'>5</td><td><b>judge02</b></td><td>王强</td><td><span class='badge b-doing'>法官</span></td><td>13800000005</td><td>judge02@lawcase.cn</td><td><span class='badge b-closed'>启用</span></td></tr><tr><td class='num'>6</td><td><b>judge03</b></td><td>陈静</td><td><span class='badge b-doing'>法官</span></td><td>13800000006</td><td>judge03@lawcase.cn</td><td><span class='badge b-closed'>启用</span></td></tr></tbody></table></div>
     <div class="card"><div class="card-hd"><div class="card-t">角色与案件可见范围</div></div><div class='notice-row'><div class='notice-ic' style='background:#eaf3ff;color:#2b7de9'>☰</div><div><div class='notice-t'>系统管理员</div><div class='notice-d'>账号管理、日志审计、系统配置与全量统计</div></div></div><div class='notice-row'><div class='notice-ic' style='background:#eaf3ff;color:#2b7de9'>☰</div><div><div class='notice-t'>法官</div><div class='notice-d'>案件办理、类案检索与本法院统计</div></div></div><div class='notice-row'><div class='notice-ic' style='background:#eaf3ff;color:#2b7de9'>☰</div><div><div class='notice-t'>律师</div><div class='notice-d'>类案检索与公开案件查询</div></div></div><div class='notice-row'><div class='notice-ic' style='background:#eaf3ff;color:#2b7de9'>☰</div><div><div class='notice-t'>录入员</div><div class='notice-d'>案件与被告人信息录入、办理记录登记</div></div></div>
       <div class="notice-d" style="margin-top:10px;line-height:1.9">
       已结案公开卷宗所有角色均可查阅；在办案件按角色区分：法官仅见本人承办案件，录入员可登记办理记录，律师仅检索已公开裁判文书。</div></div></div></div></div>
+<div class="modal-mask" id="addUserModal"><div class="modal-box">
+  <div class="modal-hd"><b>新增系统账号</b><button type="button" class="modal-close" id="closeAddUserBtn">×</button></div>
+  <form id="addUserForm">
+    <div class="modal-body">
+      <div class="fld"><label>用户账号（3～30 位字母、数字或下划线）</label><input name="username" required pattern="[A-Za-z0-9_]{3,30}" placeholder="如 judge04"></div>
+      <div class="modal-grid"><div class="fld"><label>姓名</label><input name="name" required placeholder="请输入姓名"></div>
+      <div class="fld"><label>角色</label><select name="role_id" class="sel modal-sel"><option value="1">系统管理员</option><option value="2">法官</option><option value="3">律师</option><option value="4">录入员</option></select></div></div>
+      <div class="modal-grid"><div class="fld"><label>联系电话</label><input name="phone" required placeholder="请输入联系电话"></div>
+      <div class="fld"><label>邮箱</label><input name="email" type="email" required placeholder="请输入邮箱"></div></div>
+      <div class="fld"><label>初始登录密码</label><input name="password" type="text" required placeholder="请设置初始密码"></div>
+    </div>
+    <div class="modal-ft"><button type="button" class="btn btn-light" id="cancelAddUserBtn">取消</button><button type="submit" class="btn btn-primary">确认开户</button></div>
+  </form></div></div>
 <script></script><script src="ui.js"></script>
 <script>if(window.__DATA__ && window.bootCharts) window.bootCharts(window.__DATA__);if(window.bootSearch) window.bootSearch(window.__DATA__ && window.__DATA__.catalog);</script>
 <script src="data.js"></script><script src="static.js"></script></body></html>

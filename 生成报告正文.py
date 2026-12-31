@@ -7,13 +7,14 @@
 - 防串页且紧凑：描述+表题+整表同页；描述+图片+图题同页；
   正文严格保持老师要求（宋体四号、固定值 22 磅、页边距 2.54/2.54/3.0/2.2cm）
 """
-import sys, os, re
+import sys, os, re, json
 sys.path.insert(0, r"D:\数据库系统\大项目")
 from 表结构数据 import TABLES
 
 from docx import Document
 from docx.shared import Pt, Cm
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
@@ -58,6 +59,39 @@ def add_para(text, size=14, bold=False, cn="宋体", align=None, indent=True, sp
     r = p.add_run(text)
     set_font(r, cn=cn, size=size, bold=bold)
     return p
+
+# ============ 目录（模板格式：居中「目  录」+ 点线引导页码，正文页码自 1 起算） ============
+TOC_ITEMS = ["第 1 章  需求分析", "第 2 章  概念结构设计", "第 3 章  逻辑结构设计",
+             "第 4 章  数据库实现", "第 5 章  系统实现", "附  录"]
+_toc_file = os.path.join(OUT_DIR, "目录页码.json")
+_toc_pages = json.load(open(_toc_file, encoding="utf-8")) if os.path.exists(_toc_file) else {}
+add_para("目  录", size=14, bold=False, cn="宋体",
+         align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=22)
+for _title in TOC_ITEMS:
+    _p = add_para(_title + "\t" + str(_toc_pages.get(_title, "")), size=14, cn="宋体",
+                  indent=False, spacing=22)
+    _p.paragraph_format.tab_stops.add_tab_stop(Cm(15.8), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+
+# 目录页单独成节，正文另起一节并从第 1 页开始编号
+sec2 = doc.add_section(WD_SECTION.NEW_PAGE)
+sec2.page_width = Cm(21.0)
+sec2.page_height = Cm(29.7)
+sec2.top_margin = Cm(2.54)
+sec2.bottom_margin = Cm(2.54)
+sec2.left_margin = Cm(3.0)
+sec2.right_margin = Cm(2.2)
+sec2.footer.is_linked_to_previous = False
+_pg = OxmlElement('w:pgNumType')
+_pg.set(qn('w:start'), '1')
+sec2._sectPr.append(_pg)
+_fp = sec2.footer.paragraphs[0]
+_fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+_fr = _fp.add_run()
+_f1 = OxmlElement('w:fldChar'); _f1.set(qn('w:fldCharType'), 'begin')
+_f2 = OxmlElement('w:instrText'); _f2.set(qn('xml:space'), 'preserve'); _f2.text = 'PAGE'
+_f3 = OxmlElement('w:fldChar'); _f3.set(qn('w:fldCharType'), 'end')
+_fr._r.append(_f1); _fr._r.append(_f2); _fr._r.append(_f3)
+set_font(_fr, cn="宋体", size=12)
 
 def set_cell_border(cell, top=None, bottom=None):
     tcPr = cell._tc.get_or_add_tcPr()
@@ -260,55 +294,45 @@ def add_code_block(code_lines, indent="    "):
 
 
 def add_appendix_code(code_text):
-    """附录 SQL 清单：小五号等宽、固定 12 磅、允许自然分页，长行自动软折行"""
+    """附录核心代码：英文四号 Times New Roman、中文四号宋体、固定 22 磅，符合报告正文格式"""
     def disp_width(s):
         return sum(2 if ord(ch) > 127 else 1 for ch in s)
 
-    max_w = 86
+    max_w = 62   # 四号字在 15.8cm 版心内约容 62 个半角字符
     out_lines = []
     for raw in code_text.rstrip("\n").split("\n"):
         line = raw.rstrip()
         if disp_width(line) <= max_w:
             out_lines.append(line)
             continue
-        # 长行按显示宽度折行，续行缩进 4 空格
-        buf, buf_w = "", 0
-        for ch in line:
-            w = 2 if ord(ch) > 127 else 1
-            if buf_w + w > max_w and buf:
-                out_lines.append(buf)
-                buf, buf_w = "    " + ch, 4 + w
-            else:
-                buf += ch
-                buf_w += w
-        if buf:
-            out_lines.append(buf)
+        indent = line[:len(line) - len(line.lstrip())]
+        body = line.lstrip()
+        first = True
+        while body:
+            prefix = indent if first else "    "
+            avail = max_w - disp_width(prefix)
+            if disp_width(body) <= avail:
+                break
+            # 优先在逗号或空格处折行，避免拆开 SQL 标识符与字符串字面量
+            cut = -1
+            w = 0
+            for i, ch in enumerate(body):
+                w += 2 if ord(ch) > 127 else 1
+                if w > avail:
+                    break
+                if ch == ',' or (ch == ' ' and i > 0):
+                    cut = i
+            if cut < 0:
+                cut = max(1, avail // 2)
+            out_lines.append(prefix + body[:cut + 1])
+            body = body[cut + 1:].lstrip()
+            first = False
+        if body:
+            out_lines.append((indent if first else "    ") + body)
 
-    for i, line in enumerate(out_lines):
-        p = doc.add_paragraph()
-        pf = p.paragraph_format
-        pf.left_indent = Pt(6)
-        pf.right_indent = Pt(2)
-        pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-        pf.line_spacing = Pt(12)
-        pf.space_before = Pt(0)
-        pf.space_after = Pt(0)
-        pf.keep_together = True
-        pPr = p._p.get_or_add_pPr()
-        shd = OxmlElement('w:shd')
-        shd.set(qn('w:val'), 'clear')
-        shd.set(qn('w:fill'), 'F7F7F7')
-        pPr.append(shd)
-        pBdr = OxmlElement('w:pBdr')
-        for side in ('left', 'right'):
-            e = OxmlElement('w:' + side)
-            e.set(qn('w:val'), 'single')
-            e.set(qn('w:sz'), '4')
-            e.set(qn('w:color'), 'D0D0D0')
-            pBdr.append(e)
-        pPr.append(pBdr)
-        r = p.add_run(line if line else " ")
-        set_font(r, cn="宋体", en="Consolas", size=9)
+    for line in out_lines:
+        add_para(line if line else " ", size=14, bold=False, cn="宋体",
+                 indent=False, spacing=22)
 
 
 def build_chapter1():

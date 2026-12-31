@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+_tmp_body.pdf
+_chk*.png
+应用端/_edge_profile/
+.workbuddy/

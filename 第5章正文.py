@@ -71,7 +71,7 @@ add_figure(os.path.join(PIC5, "图5-6_统计分析页.png"), "图 5-6  统计分
 # ---------- 5.6 预警督办与账号权限管理 ----------
 add_para("5.6  预警督办与账号权限管理", size=14, bold=True, cn="黑体", indent=False)
 add_para("预警督办页面面向办案人员展示立案满 90 天仍未结案的待督办清单、超期天数与承办法官，"
-         "顶部标明超期标准，下方以紧凑流程条呈现督办处置环节。预警督办界面如图 5-7 所示。")
+         "清单底部标明超期标准，并以紧凑流程条呈现督办处置环节。预警督办界面如图 5-7 所示。")
 doc.paragraphs[-1].paragraph_format.keep_with_next = True
 add_figure(os.path.join(PIC5, "图5-7_预警督办页.png"), "图 5-7  预警督办界面", width=Cm(11.0))
 

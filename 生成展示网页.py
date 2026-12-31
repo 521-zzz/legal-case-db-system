@@ -163,7 +163,7 @@ footer a{color:#8fc0ff}
 <div class="stat"><b>30</b><span>公开匿名刑事卷宗</span></div>
 <div class="stat"><b>2</b><span>实用存储过程</span></div>
 <div class="stat"><b>2</b><span>业务触发器</span></div>
-<div class="stat"><b>44</b><span>页设计报告</span></div>
+<div class="stat"><b>47</b><span>页设计报告</span></div>
 </div>
 <main>
 <h2>系统核心能力</h2><p class="sub">围绕「受理 → 指派 → 办理 → 结案」全流程构建的刑事案例管理闭环</p>

@@ -572,21 +572,15 @@ def alerts_page(u):
       <div class="notice-t"><a href="/case/{r['case_id']}">{s(r['case_name'])}</a><span class="tag">已超期 {r['overdue_days']} 天</span></div>
       <div class="notice-d">承办法官：{s(r['handler_name'])}　|　当前状态：{s(r['status'])}　|　提醒时间：{str(r['alert_time'])[:16]}</div></div>
       <a class="btn btn-light" href="/case/{r['case_id']}">查看卷宗</a></div>""" for r in rows)
-    body = f"""<div class="scope-tip">超期标准：立案后 90 天仍未结案　|　系统自动核对并列入督办清单，案件办结后自动销号</div>
+    body = f"""<div class="scope-tip">超期标准：立案后 90 天仍未结案</div>
     <div class="card"><div class="card-hd"><div class="card-t">待督办案件（共 {len(rows)} 件）</div>
       <span style="font-size:11px;color:#9aabc0">按超期提醒时间排序</span></div>
       {items or '<div class="notice-d">当前无超期督办事项</div>'}</div>
-    <div class="grid-2"><div class="card"><div class="card-hd"><div class="card-t">督办规则说明</div></div>
-      <table class="dossier-info"><tbody>
-      <tr><th style="width:100px">超期标准</th><td>立案满 90 天仍未结案的案件</td></tr>
-      <tr><th>提醒方式</th><td>系统每日核对，自动生成督办提醒</td></tr>
-      <tr><th>去重规则</th><td>每件案件只提醒一次，避免重复打扰</td></tr>
-      <tr><th>销号条件</th><td>案件办结后自动移出督办清单</td></tr>
-      </tbody></table></div>
-    <div class="card"><div class="card-hd"><div class="card-t">督办处置流程</div></div>
-      <div class="flow"><span class="flow-step">自动提醒</span><span class="flow-arrow">→</span><span class="flow-step">法官核实</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>
-      <div class="notice-d" style="margin-top:12px;line-height:1.9">承办法官收到督办提醒后，核实案件办理进度并及时补录审理环节；案件结案归档后，该提醒自动销号，形成闭环管理。</div>
-    </div></div>"""
+    <div class="card"><div class="card-hd"><div class="card-t">督办处置流程</div>
+      <span style="font-size:11px;color:#9aabc0">自动提醒 · 闭环销号</span></div>
+      <div class="flow" style="margin-bottom:8px"><span class="flow-step">自动提醒</span><span class="flow-arrow">→</span><span class="flow-step">法官核实</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>
+      <div class="notice-d">承办法官核实办理进度并及时补录审理环节，案件结案归档后提醒自动销号。</div>
+    </div>"""
     return layout(u, "预警督办", "预警督办", "/alerts", body)
 
 

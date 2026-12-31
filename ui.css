@@ -148,3 +148,15 @@ tr:hover td { background: #fafcff; }
 .chart-hit:hover { opacity: .82; }
 .drill-list { width: 100%; }
 .drill-list td { font-size: 12px; }
+
+/* 管理员统一开户弹窗 */
+.modal-mask { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 100; background: rgba(12,30,58,.45); align-items: center; justify-content: center; }
+.modal-mask.show { display: flex; }
+.modal-box { width: 460px; background: #fff; border-radius: 10px; box-shadow: 0 18px 50px rgba(10,28,56,.28); overflow: hidden; }
+.modal-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e8edf5; font-size: 14px; color: #1e3352; }
+.modal-close { border: none; background: none; font-size: 20px; line-height: 1; color: #8b9cb4; cursor: pointer; }
+.modal-body { padding: 16px 18px 6px; }
+.modal-body .fld { margin-bottom: 12px; }
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-sel { width: 100%; height: 38px; }
+.modal-ft { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px 16px; }

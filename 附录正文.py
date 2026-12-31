@@ -24,7 +24,7 @@ CREATE TABLE dbo.[Case] (
 GO
 -- 案件与罪名、法条通过 CaseCrime、CaseStatute 中间表消解多对多关系""")
 
-add_para("B  类案检索相似度存储过程（核心语句）", size=14, bold=True, cn="黑体", indent=False)
+add_para("B  类案检索相似度存储过程", size=14, bold=True, cn="黑体", indent=False)
 add_appendix_code("""-- usp_SearchSimilarCases：罪名规范化（兼容简称）后按加权相似度检索
 -- 罪名 40 分 + 法条重合 40 分 + 案情关键词 20 分
 SELECT TOP 10 c.case_id, c.case_name, c.status, c.verdict,
@@ -52,7 +52,7 @@ ORDER BY similarity DESC, c.case_id;
 INSERT INTO dbo.SearchLog(keyword, search_time, hits, user_id)
 VALUES (@cn + N' | ' + @keywords, GETDATE(), @@ROWCOUNT, @user_id);""")
 
-add_para("C  多维统计存储过程（核心语句）", size=14, bold=True, cn="黑体", indent=False)
+add_para("C  多维统计存储过程", size=14, bold=True, cn="黑体", indent=False)
 add_appendix_code("""-- usp_CaseStatistics：按法院、罪名大类、年份聚合统计
 SELECT @dim AS 统计维度, group_name AS 分组名称, COUNT(*) AS 案件总数,
        SUM(CASE WHEN status = N'结案' THEN 1 ELSE 0 END) AS 结案数,
@@ -64,7 +64,7 @@ SELECT @dim AS 统计维度, group_name AS 分组名称, COUNT(*) AS 案件总�
 FROM Stat GROUP BY group_name
 ORDER BY 案件总数 DESC, group_name;""")
 
-add_para("D  业务触发器（核心语句）", size=14, bold=True, cn="黑体", indent=False)
+add_para("D  业务触发器", size=14, bold=True, cn="黑体", indent=False)
 add_appendix_code("""-- trg_Progress_CaseStatus：状态流转合法性校验，禁止回退与跳级
 IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.[Case] c ON c.case_id = i.case_id
     WHERE NOT (

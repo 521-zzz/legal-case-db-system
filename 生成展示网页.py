@@ -201,7 +201,6 @@ footer a{color:#8fc0ff}
 </style></head><body>
 <div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="login.html">登录 / 切换角色</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>
 <div class="hero"><div class="wrap">
-<div class="badge">数据库系统（双语·中瑞）期末大项目 · 2026</div>
 <h1>法律案例管理与类案检索系统</h1>
 <p>面向刑事案例的结构化管理与类案辅助检索平台。基于《中华人民共和国刑法》公开条款精确关联，采用 SQL Server 2022 建模与实现，涵盖 16 张规范化业务表、30 件公开匿名刑事卷宗、条款级法条关联、加权相似度检索、案件状态流转校验与超期督办预警。</p>
 <div class="hero-actions">

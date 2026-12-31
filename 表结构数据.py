@@ -37,6 +37,7 @@ TABLES = [
             ("filing_date",  "DATE",     "",    "否",  "立案日期"),
             ("closing_date", "DATE",     "",    "否",  "结案日期（可为空）"),
             ("verdict",      "NVARCHAR", "200", "否",  "判决结果"),
+            ("case_fact",    "NVARCHAR", "MAX", "否",  "基本案情（裁判文书摘要）"),
             ("court_id",     "INT",      "",    "否",  "审理法院ID，外键→Court.court_id"),
             ("handler_id",   "INT",      "",    "否",  "外键→Handler.handler_id"),
         ],

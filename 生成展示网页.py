@@ -2,7 +2,7 @@
 """将真实连库应用端导出为免后端的静态只读演示站点，供 GitHub Pages / 公开链接访问。
 登录后角色、案件可见范围与退出行为由 static.js 在浏览器端按实跑数据快照模拟。
 """
-import os, re, shutil, urllib.request, urllib.parse, http.cookiejar, pyodbc
+import os, re, json, shutil, urllib.request, urllib.parse, http.cookiejar, pyodbc
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(BASE, "网页展示")
@@ -37,8 +37,58 @@ OPENER.open(urllib.request.Request(APP + "/login", data=login_data), timeout=20)
 
 cn = pyodbc.connect("DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;"
                     "DATABASE=LegalCaseDB;Trusted_Connection=yes;", timeout=10)
-CASE_IDS = [int(r[0]) for r in cn.cursor().execute("SELECT case_id FROM dbo.[Case] ORDER BY case_id").fetchall()]
+cur = cn.cursor()
+CASE_IDS = [int(r[0]) for r in cur.execute("SELECT case_id FROM dbo.[Case] ORDER BY case_id").fetchall()]
+
+def rows_of(sql):
+    c2 = cn.cursor()
+    c2.execute(sql)
+    cols = [d[0] for d in c2.description]
+    return [dict(zip(cols, r)) for r in c2.fetchall()]
+
+CASES = rows_of("""SELECT v.case_id, v.case_name, v.status, v.filing_date, v.closing_date,
+                          v.verdict, v.case_fact, v.court_name, v.level, v.handler_name, v.handle_days,
+                          ISNULL(STUFF((SELECT ',' + cr.crime_name FROM dbo.CaseCrime cc
+                                        JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id
+                                        WHERE cc.case_id=v.case_id FOR XML PATH('')),1,1,''),'') AS crimes,
+                          ISNULL(STUFF((SELECT ',' + s.article_no FROM dbo.CaseStatute cs
+                                        JOIN dbo.Statute s ON s.statute_id=cs.statute_id
+                                        WHERE cs.case_id=v.case_id FOR XML PATH('')),1,1,''),'') AS articles,
+                          ISNULL(STUFF((SELECT ',' + cat.category_name FROM dbo.CaseCrime cc
+                                        JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id
+                                        JOIN dbo.CrimeCategory cat ON cat.crime_id=cr.crime_id
+                                        WHERE cc.case_id=v.case_id FOR XML PATH('')),1,1,''),'') AS categories,
+                          ISNULL(STUFF((SELECT ',' + d.name FROM dbo.Defendant d
+                                        WHERE d.case_id=v.case_id FOR XML PATH('')),1,1,''),'') AS defendants
+                   FROM dbo.V_CaseFullInfo v ORDER BY v.case_id""")
+CATALOG = rows_of("""SELECT cr.crime_name AS crime,
+                            ISNULL(STUFF((SELECT DISTINCT ',' + s.article_no
+                                          FROM dbo.CaseCrime cc JOIN dbo.CaseStatute cs ON cs.case_id=cc.case_id
+                                          JOIN dbo.Statute s ON s.statute_id=cs.statute_id
+                                          WHERE cc.crime_id=cr.crime_id FOR XML PATH('')),1,1,''),'') AS articles
+                     FROM dbo.Crime cr ORDER BY cr.crime_id""")
+ART = {"盗窃罪": "第264条", "诈骗罪": "第266条", "故意伤害罪": "第234条",
+       "危险驾驶罪": "第133条之一", "敲诈勒索罪": "第274条", "职务侵占罪": "第271条"}
+KW = {"盗窃罪": "盗窃,窃取,现金,入户", "诈骗罪": "诈骗,骗取,转账,虚构",
+      "故意伤害罪": "故意伤害,轻伤,殴打,赔偿", "危险驾驶罪": "醉酒,驾驶,血液,乙醇",
+      "敲诈勒索罪": "敲诈,威胁,索要,转账", "职务侵占罪": "职务,侵占,公司,便利"}
+for c in CATALOG:
+    c["articles"] = ART.get(c["crime"], c["articles"].split(",")[0])
+    c["keywords"] = KW.get(c["crime"], "")
+ALERTS = rows_of("""SELECT a.alert_id, a.case_id, c.case_name, a.alert_time, c.status,
+                           c.filing_date, v.handler_name,
+                           DATEDIFF(DAY, c.filing_date, GETDATE()) AS overdue_days
+                    FROM dbo.Alert a JOIN dbo.[Case] c ON c.case_id=a.case_id
+                    LEFT JOIN dbo.V_CaseFullInfo v ON v.case_id=c.case_id
+                    ORDER BY a.alert_time DESC""")
+ACCOUNTS = rows_of("""SELECT u.username, u.password, u.name, r.role_name
+                      FROM dbo.[User] u JOIN dbo.Role r ON r.role_id=u.role_id""")
 cn.close()
+with open(os.path.join(SITE, "data.js"), "w", encoding="utf-8") as fp:
+    fp.write("window.__SITE_DATA__=" + json.dumps(
+        {"cases": CASES, "catalog": CATALOG, "alerts": ALERTS, "accounts": ACCOUNTS},
+        ensure_ascii=False, default=str) + ";")
+print("exported data.js", len(CASES), "cases", len(CATALOG), "crimes")
 
 ROUTE_MAP = {"/dashboard": "dashboard.html", "/cases": "cases.html", "/search": "search.html",
              "/stats": "stats.html", "/alerts": "alerts.html", "/users": "users.html"}
@@ -52,6 +102,7 @@ def rewrite(html, is_login=False):
     html = html.replace('href="/logout"', 'href="login.html"')
     html = html.replace('action="/login"', 'action="login.html"')
     html = html.replace('action="/search"', 'action="search.html"')
+    html = html.replace('<form method="post" action="search.html"', '<form method="get" action="search.html"')
     for r, f in ROUTE_MAP.items():
         html = html.replace('href="' + r + '"', 'href="' + f + '"')
         html = html.replace("href='" + r + "'", 'href="' + f + '"')
@@ -60,7 +111,7 @@ def rewrite(html, is_login=False):
     html = html.replace('</head>', ANALYTICS + '</head>')
     if not is_login:
         html = html.replace('<body>', '<body>' + TIP)
-    html = html.replace('</body>', '<script src="static.js"></script></body>')
+    html = html.replace('</body>', '<script src="data.js"></script><script src="static.js"></script></body>')
     return html
 
 
@@ -163,14 +214,14 @@ footer a{color:#8fc0ff}
 <div class="stat"><b>30</b><span>公开匿名刑事卷宗</span></div>
 <div class="stat"><b>2</b><span>实用存储过程</span></div>
 <div class="stat"><b>2</b><span>业务触发器</span></div>
-<div class="stat"><b>47</b><span>页设计报告</span></div>
+<div class="stat"><b>50</b><span>页设计报告</span></div>
 </div>
 <main>
 <h2>系统核心能力</h2><p class="sub">围绕「受理 → 指派 → 办理 → 结案」全流程构建的刑事案例管理闭环</p>
 <div class="grid">
-<div class="card"><h3>▤ 案件全流程管理</h3><p>30 件卷宗含规范案号、案由、被告人、法条依据与裁判结果；已结案卷宗全员可查，在办案件按承办人区分，触发器校验状态流转合法性。</p><span class="tag">图 5-3 / 5-4</span></div>
-<div class="card"><h3>⌕ 类案相似度检索</h3><p>罪名 40 分 + 法条条款重合度 40 分 + 案情关键词 20 分加权计算，按相似度降序返回类案并自动记录检索日志。</p><span class="tag">usp_SearchSimilarCases</span></div>
-<div class="card"><h3>◔ 多维统计与可视化</h3><p>立案结案趋势、罪名分布雷达、法院占比环形、高频罪名排行与结案率折柱组合图，全面支撑审判态势分析。</p><span class="tag">usp_CaseStatistics</span></div>
+<div class="card"><h3>▤ 案件全流程管理</h3><p>30 件卷宗含规范案号、基本案情、被告人、法条依据与裁判结果；已结案全员可查，在办案件按承办人区分，触发器校验状态流转合法性。</p><span class="tag">图 5-3 / 5-4</span></div>
+<div class="card"><h3>⌕ 类案相似度检索</h3><p>罪名候选联想与简称兼容，罪名 40 分 + 条款 40 分 + 案情关键词 20 分加权计算，按相似度降序返回类案并记录检索日志。</p><span class="tag">usp_SearchSimilarCases</span></div>
+<div class="card"><h3>◔ 多维统计与可视化</h3><p>立案结案趋势、罪名分布雷达、法院占比环形与结案率折柱组合图，附颜色图例、悬停提示与点击下钻案件。</p><span class="tag">usp_CaseStatistics</span></div>
 <div class="card"><h3>⚑ 超期预警督办</h3><p>立案满 90 天仍未结案自动列入督办清单，同案只提醒一次，承办法官补录进度、结案后自动销号。</p><span class="tag">闭环督办</span></div>
 <div class="card"><h3>☰ 多角色权限分离</h3><p>系统管理员、法官、律师、录入员四类角色分权管理；账号权限页仅管理员可见，登录与退出完整演示。</p><span class="tag">Role / User / LoginLog</span></div>
 <div class="card"><h3>▧ 条款级法条关联</h3><p>合成统一法条表，案件与罪名、法条通过中间表消解多对多关系，精确关联至《刑法》具体条款与条文内容。</p><span class="tag">CaseStatute / CaseCrime</span></div>

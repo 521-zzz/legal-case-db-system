@@ -118,6 +118,33 @@ tr:hover td { background: #fafcff; }
 .dossier-no { font-size: 11.5px; color: #7f91a8; letter-spacing: .5px; }
 .dossier-title { font-size: 20px; font-weight: 700; color: #1b2e4b; margin: 6px 0; }
 .dossier-sub { font-size: 12px; color: #5c708a; }
-.dossier-info th { width: 108px; background: #f8fafd; color: #7f91a8; font-weight: 600; }
+.dossier-info th { width: 108px; background: #f8fafd; color: #7f91a8; font-weight: 600; white-space: nowrap; }
 .dossier-info td { color: #263b58; }
 .verdict-box { background: #f8fafd; border-left: 3px solid #2b7de9; padding: 10px 12px; font-size: 12px; color: #33465e; line-height: 1.8; }
+
+/* 基本案情、检索联想、罪名候选与图表交互提示 */
+.fact-box { background: #f8fafd; border: 1px solid #e6edf6; border-left: 3px solid #2b7de9; border-radius: 4px; padding: 12px 14px; font-size: 12.5px; color: #33465e; line-height: 2.0; text-indent: 2em; }
+.chart-wrap + .legend { flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e6edf6; gap: 8px 14px; }
+.legend { flex-wrap: wrap; }
+.crime-wrap { position: relative; display: inline-block; }
+.suggest-box { display: none; position: absolute; left: 0; top: 100%; margin-top: 4px; width: 220px; background: #fff; border: 1px solid #d9e5f5; border-radius: 6px; box-shadow: 0 8px 22px rgba(20,48,90,.12); z-index: 30; max-height: 220px; overflow: auto; }
+.suggest-box.show { display: block; }
+.suggest-item { padding: 7px 10px; font-size: 12px; color: #263b58; cursor: pointer; border-bottom: 1px solid #eff4fb; }
+.suggest-item:last-child { border-bottom: 0; }
+.suggest-item:hover { background: #eef5ff; }
+.suggest-item small { display: block; color: #98a9bf; font-size: 10px; margin-top: 2px; }
+.chip-label { font-size: 11px; color: #8b9cb4; margin-bottom: 7px; }
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.crime-chip { background: #f3f8ff; border: 1px solid #d7e6fb; border-radius: 6px; padding: 6px 10px; cursor: pointer; text-align: left; transition: .15s; }
+.crime-chip:hover { background: #e5f0ff; border-color: #2b7de9; }
+.crime-chip b { display: block; font-size: 12px; color: #1d4f96; }
+.crime-chip span { display: block; font-size: 10px; color: #8b9cb4; margin-top: 2px; }
+.empty-search { padding: 16px 4px; }
+.empty-t { font-size: 15px; font-weight: 700; color: #1d3557; }
+.empty-d { font-size: 12px; color: #7f91a8; margin-top: 8px; line-height: 1.8; }
+.empty-search .chip-row { margin-top: 14px; }
+.chart-tip { position: fixed; display: none; pointer-events: none; z-index: 999; background: rgba(20,38,64,.94); color: #fff; padding: 7px 11px; border-radius: 6px; font-size: 11.5px; line-height: 1.6; box-shadow: 0 6px 18px rgba(10,25,50,.25); white-space: nowrap; }
+.chart-hit { cursor: pointer; transition: opacity .15s; }
+.chart-hit:hover { opacity: .82; }
+.drill-list { width: 100%; }
+.drill-list td { font-size: 12px; }

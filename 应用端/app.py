@@ -2,14 +2,15 @@
 """法律案例管理与类案检索系统 —— 应用端（Python 标准库 + pyodbc，真实连接 SQL Server LegalCaseDB）
 启动：python app.py  然后浏览器访问 http://127.0.0.1:8765
 """
-import os, json, html, datetime
+import os, re, json, html, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs
 import pyodbc
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONN = "DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;DATABASE=LegalCaseDB;Trusted_Connection=yes;"
 PORT = 8765
+SESSIONS = {}   # 会话令牌 -> 当前登录用户，退出即销毁
 
 
 def q(sql, params=()):
@@ -33,11 +34,59 @@ def j(x):
     return json.dumps(x, ensure_ascii=False, default=str)
 
 
-def kpi_data():
-    r = q("""SELECT (SELECT COUNT(*) FROM dbo.[Case]) AS total,
-                    (SELECT COUNT(*) FROM dbo.[Case] WHERE status=N'结案') AS closed,
-                    (SELECT COUNT(*) FROM dbo.Alert WHERE alert_type=N'超期预警') AS alerts,
-                    (SELECT ISNULL(AVG(handle_days),0) FROM dbo.V_CaseFullInfo WHERE status=N'结案') AS avg_days""")[0]
+def current_user(h):
+    m = re.search(r"LCSESSION=([0-9a-f]{32})", h.headers.get("Cookie", ""))
+    return SESSIONS.get(m.group(1)) if m else None
+
+
+def user_by_id(uid):
+    r = q("""SELECT u.user_id,u.username,u.name,u.role_id,r.role_name
+             FROM dbo.[User] u JOIN dbo.Role r ON r.role_id=u.role_id WHERE u.user_id=?""", (uid,))
+    return r[0] if r else None
+
+
+def visible_where(u):
+    """按角色限定可见案件：已结案公开卷宗全员可查；在办案件按承办人区分。"""
+    role, name = u["role_name"], u["name"]
+    if role == "律师":
+        return "v.status = N'结案'", ()
+    if role == "法官":
+        return "(v.status = N'结案' OR v.handler_name = ?)", (name,)
+    return "1=1", ()   # 管理员全量；录入员可见在办与结案以登记办理记录
+
+
+def can_view_case(u, row):
+    if u["role_name"] == "系统管理员" or row["status"] == "结案":
+        return True
+    if u["role_name"] == "律师":
+        return False
+    if u["role_name"] == "录入员":
+        return True
+    return row["handler_name"] == u["name"]
+
+
+COURT_PREFIX = {1: ("京", "0105"), 2: ("沪", "0115"), 3: ("粤", "01"), 4: ("浙", "")}
+
+
+def case_no(court_name, filing_date, cid):
+    yr = str(filing_date)[:4]
+    # 按法院名称匹配所在辖区代字，生成符合裁判文书惯例的案号
+    mapping = {"朝阳": ("京", "0105"), "浦东": ("沪", "0115"),
+               "广州": ("粤", "01"), "浙江": ("浙", "")}
+    p, code = ("京", "0105")
+    for k, v in mapping.items():
+        if k in str(court_name):
+            p, code = v
+            break
+    return f"（{yr}）{p}{code}刑初{1000 + int(cid):04d}号"
+
+
+def kpi_data(u=None):
+    w, p = visible_where(u) if u else ("1=1", ())
+    r = q(f"""SELECT (SELECT COUNT(*) FROM dbo.V_CaseFullInfo v WHERE {w}) AS total,
+                    (SELECT COUNT(*) FROM dbo.V_CaseFullInfo v WHERE {w} AND v.status=N'结案') AS closed,
+                    (SELECT COUNT(*) FROM dbo.Alert) AS alerts,
+                    (SELECT ISNULL(AVG(handle_days),0) FROM dbo.V_CaseFullInfo v WHERE {w} AND v.status=N'结案') AS avg_days""", p)[0]
     r["rate"] = round(100.0 * r["closed"] / r["total"], 1) if r["total"] else 0
     r["avg_days"] = round(float(r["avg_days"]), 1)
     return r
@@ -79,14 +128,22 @@ def rank_data():
                 GROUP BY cr.crime_name ORDER BY value DESC""")
 
 
-def similar_data(crime="盗窃罪", articles="第264条,第266条", keywords="盗窃,有期徒刑,罚金"):
+def similar_data(u, crime="盗窃罪", articles="第264条,第266条", keywords="盗窃,有期徒刑,罚金"):
     cn = pyodbc.connect(CONN)
     cur = cn.cursor()
-    cur.execute("EXEC dbo.usp_SearchSimilarCases @crime_name=?, @article_nos=?, @keywords=?, @user_id=2",
-                crime, articles, keywords)
+    cur.execute("EXEC dbo.usp_SearchSimilarCases @crime_name=?, @article_nos=?, @keywords=?, @user_id=?",
+                crime, articles, keywords, u["user_id"])
     cols = [d[0] for d in cur.description]
     rows = [dict(zip(cols, r)) for r in cur.fetchall()]
     cn.commit(); cn.close()
+    # 已结案公开案例均可检索；在办案例仅对承办人、录入员与管理员开放
+    handlers = {r["case_id"]: r["handler_name"] for r in q("SELECT case_id, handler_name FROM dbo.V_CaseFullInfo")}
+    for r in rows:
+        r["handler_name"] = handlers.get(r["case_id"])
+    if u["role_name"] == "律师":
+        rows = [r for r in rows if r["status"] == "结案"]
+    elif u["role_name"] == "法官":
+        rows = [r for r in rows if r["status"] == "结案" or r["handler_name"] == u["name"]]
     return rows
 
 
@@ -100,28 +157,33 @@ NAV = [
 ]
 
 
-def layout(page, crumb, active, body, data=None, raw=False):
+def layout(u, page, crumb, active, body, data=None):
     nav_html = ""
+    last_grp = None
     for name, href, ico, grp in NAV:
-        if grp != "数据概览" and "nav-sep" not in nav_html:
-            nav_html += '<div class="nav-sep">业务与管理</div>'
-        nav_html += f'<a href="{href}" class="{"active" if active == href else ""}"><span class="ico">{ico}</span>{name}</a>'
+        if name == "账号权限" and u["role_name"] != "系统管理员":
+            continue   # 账号权限仅管理员可见
+        label = {"数据概览": "总览", "业务管理": "业务与管理", "系统管理": "系统管理"}[grp]
+        if label != last_grp:
+            nav_html += f'<div class="nav-sep">{label}</div>'
+            last_grp = label
+        cls = ("active " if active == href else "") + ("admin-only " if name == "账号权限" else "")
+        nav_html += f'<a href="{href}" class="{cls.strip()}"><span class="ico">{ico}</span>{name}</a>'
     data_js = f"window.__DATA__={j(data or {})};" if data else ""
-    content = body if raw else (
-        f'<div class="main"><div class="page-title">{page}</div>'
-        f'<div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div>{body}</div>')
     return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <title>{page} - 法律案例管理与类案检索系统</title>
 <link rel="stylesheet" href="/ui.css"></head><body>
 <div class="sidebar">
   <div class="logo"><div class="logo-mark">法</div><div class="logo-txt">法律案例管理系统<small>LEGAL CASE SYSTEM</small></div></div>
-  <div class="nav"><div class="nav-sep">总览</div>{nav_html}</div>
+  <div class="nav">{nav_html}</div>
   <div class="side-foot">SQL Server 2022 · v1.0</div>
 </div>
 <div class="topbar"><div class="crumb">首页 / <b>{crumb}</b></div>
-  <div class="top-right"><div class="top-search">⌕ 搜索案件、法条或关键词</div><span class="avatar">张</span><span>张宗正 · 管理员</span></div>
+  <div class="top-right"><span class="role-pill" id="curRole">{s(u['role_name'])}</span><span class="avatar" id="curAvatar">{s(u['name'][0])}</span>
+  <span id="curName">{s(u['name'])}</span><a class="logout-btn" id="logoutLink" href="/logout">退出登录</a></div>
 </div>
-{content}
+<div class="main"><div class="page-title">{page}</div>
+<div class="page-sub">法律案例管理与类案检索系统 · 数据实时来源于 LegalCaseDB</div>{body}</div>
 <script>{data_js}</script><script src="/ui.js"></script>
 <script>if(window.__DATA__ && window.bootCharts) window.bootCharts(window.__DATA__);</script>
 </body></html>"""
@@ -144,27 +206,39 @@ def legend(items):
     return '<div class="legend">' + "".join(f'<span><i class="dot" style="background:{c}"></i>{t}</span>' for t, c in items) + "</div>"
 
 
-def login_page():
-    return """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 - 法律案例管理与类案检索系统</title>
+def login_page(msg=""):
+    demos = q("""SELECT u.username,u.password,u.name,r.role_name,r.description
+                 FROM dbo.[User] u JOIN dbo.Role r ON r.role_id=u.role_id
+                 WHERE u.username IN ('admin','judge01','judge02','lawyer01','clerk01') ORDER BY u.user_id""")
+    cards = "".join(
+        f'<button type="button" class="demo-acct" onclick="fill(\'{s(d["username"])}\',\'{s(d["password"])}\')">'
+        f'<b>{s(d["name"])} · {s(d["role_name"])}</b><span>{s(d["username"])} / {s(d["password"])}</span></button>'
+        for d in demos)
+    return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>登录 - 法律案例管理与类案检索系统</title>
 <link rel="stylesheet" href="/ui.css"></head><body class="login-body"><div class="login-box">
 <div class="login-left"><span class="login-badge">JXUFE · 数据库系统期末大项目</span>
 <h1>法律案例管理<br>与类案检索系统</h1>
 <p>面向刑事案例的结构化管理与类案辅助检索平台，基于《刑法》条款精确关联，支持多角色协同办理、状态流转与超期督办。</p>
-<div class="login-feats"><div>▸ 16 张规范化业务表 · 条款级法条关联</div>
+<div class="login-feats"><div>▸ 30 件公开匿名刑事案例 · 条款级法条关联</div>
 <div>▸ 罪名 + 条款 + 关键词加权类案相似度检索</div>
 <div>▸ 受理→指派→办理→结案全流程校验</div>
-<div>▸ 多维统计分析与超期预警自动督办</div></div></div>
-<div class="login-right"><h2>账号登录</h2><div class="sub">请输入账号与密码进入系统</div>
+<div>▸ 已结案卷宗全员可查，在办案件按承办人区分</div></div></div>
+<div class="login-right"><h2>账号登录</h2><div class="sub">请输入账号与密码进入系统{'（' + s(msg) + '）' if msg else ''}</div>
 <form method="post" action="/login">
-<div class="fld"><label>用户账号</label><input name="username" value="admin" placeholder="请输入用户账号"></div>
-<div class="fld"><label>登录密码</label><input name="password" type="password" value="123456" placeholder="请输入登录密码"></div>
+<div class="fld"><label>用户账号</label><input id="u" name="username" value="admin" placeholder="请输入用户账号"></div>
+<div class="fld"><label>登录密码</label><input id="p" name="password" type="password" value="Admin@123" placeholder="请输入登录密码"></div>
 <button class="login-btn">登 录</button></form>
-<div class="login-role">支持角色：系统管理员 / 法官 / 律师 / 录入员</div></div></div></body></html>"""
+<div class="demo-title">演示账号（点击填入，不同角色可见案件不同）</div><div class="demo-list">{cards}</div>
+</div></div>
+<script>function fill(u,p){{document.getElementById('u').value=u;document.getElementById('p').value=p;}}</script>
+</body></html>"""
 
 
-def dashboard_page():
+def dashboard_page(u):
     k = kpi_data(); c = chart_data()
-    body = kpi_cards(k)
+    body = ('<div class="scope-tip">当前视图：' + s(u["role_name"]) + ' · ' + s(u["name"]) +
+            '　|　统计口径为全部已公开结案案件与在办案件汇总，个案明细按角色权限展示</div>')
+    body += kpi_cards(k)
     body += f"""<div class="card"><div class="card-hd"><div class="card-t">案件立案与结案趋势</div>
       {legend([("立案数", "#2b7de9"), ("结案数", "#1cb98a")])}
       </div><div id="chart-area"></div></div>
@@ -174,75 +248,132 @@ def dashboard_page():
       <div class="card"><div class="card-hd"><div class="card-t">办理状态占比</div>
         {legend([("结案", "#2b7de9"), ("办理", "#38c9a5"), ("受理", "#8a74e8")])}</div><div class="chart-wrap" id="chart-pie"></div></div>
     </div>"""
-    return layout("仪表盘分析", "仪表盘", "/dashboard", body, c)
+    return layout(u, "仪表盘分析", "仪表盘", "/dashboard", body, c)
 
 
-def cases_page():
-    rows = q("""SELECT v.case_id,v.case_name,court_name,status,filing_date,handler_name,handle_days,
-                      ISNULL((SELECT TOP 1 cr.crime_name FROM dbo.CaseCrime cc JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id WHERE cc.case_id=v.case_id),N'待关联') AS crime
-               FROM dbo.V_CaseFullInfo v ORDER BY v.case_id""")
+def cases_page(u, kw="", status="", crime=""):
+    w, p = visible_where(u)
+    cond, extra = "", []
+    if kw:
+        cond += " AND (v.case_name LIKE ? OR CAST(v.case_id AS VARCHAR(10)) = ? OR ISNULL(v.verdict,N'') LIKE ?)"
+        extra += ["%" + kw + "%", kw, "%" + kw + "%"]
+    if status:
+        cond += " AND v.status = ?"; extra.append(status)
+    if crime:
+        cond += (" AND EXISTS (SELECT 1 FROM dbo.CaseCrime cc JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id "
+                 "WHERE cc.case_id=v.case_id AND cr.crime_name=?)")
+        extra.append(crime)
+    rows = q(f"""SELECT v.case_id,v.case_name,v.court_name,v.level,v.status,v.filing_date,v.closing_date,
+                        v.handler_name,v.handle_days,v.verdict,
+                        ISNULL((SELECT TOP 1 cr.crime_name FROM dbo.CaseCrime cc JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id WHERE cc.case_id=v.case_id),N'待关联') AS crime
+                 FROM dbo.V_CaseFullInfo v WHERE {w} {cond} ORDER BY v.case_id DESC""", tuple(p) + tuple(extra))
     badge = {"结案": "b-closed", "办理": "b-doing", "指派": "b-assign", "受理": "b-accept"}
+    crimes = [r["crime_name"] for r in q("SELECT crime_name FROM dbo.Crime ORDER BY crime_id")]
+    copt = "".join(f'<option {"selected" if crime == c else ""}>{s(c)}</option>' for c in ["全部罪名"] + crimes)
+    sopt = "".join(f'<option {"selected" if status == c else ""}>{c}</option>' for c in ["全部状态", "受理", "指派", "办理", "结案"])
     trs = ""
     for r in rows:
-        trs += (f"<tr><td class='num'>{r['case_id']}</td><td><b>{s(r['case_name'])}</b></td><td>{s(r['crime'])}</td>"
-                f"<td>{s(r['court_name'])}</td><td><span class='badge {badge.get(r['status'],'b-accept')}'>{s(r['status'])}</span></td>"
+        is_mine = r["handler_name"] == u["name"] and r["status"] != "结案"
+        scope = '<span class="scope-mine">我承办</span>' if is_mine else ('<span class="scope-pub">公开卷宗</span>' if r["status"] == "结案" else '<span class="scope-mine">在办</span>')
+        trs += (f"<tr data-handler=\"{s(r['handler_name'])}\" data-status=\"{s(r['status'])}\">"
+                f"<td class='num'>{s(case_no(r['court_name'], r['filing_date'], r['case_id']))}</td>"
+                f"<td><b><a href='/case/{r['case_id']}'>{s(r['case_name'])}</a></b><br>{scope}</td>"
+                f"<td>{s(r['crime'])}</td><td>{s(r['court_name'])}</td>"
+                f"<td><span class='badge {badge.get(r['status'],'b-accept')}'>{s(r['status'])}</span></td>"
                 f"<td class='num'>{str(r['filing_date'])[:10]}</td><td>{s(r['handler_name'])}</td>"
-                f"<td class='ops'><span><a href='/case/{r['case_id']}'>详情</a></span><span>办理</span><span>归档</span></td></tr>")
-    body = f"""<div class="toolbar"><input class="inp" style="width:220px" placeholder="按案件名称 / 关键词检索">
-      <select class="sel"><option>全部状态</option><option>受理</option><option>指派</option><option>办理</option><option>结案</option></select>
-      <select class="sel"><option>全部罪名</option><option>盗窃罪</option><option>诈骗罪</option><option>故意伤害罪</option></select>
-      <button class="btn btn-primary">＋ 新增案件</button><button class="btn btn-light">批量导入</button></div>
-    <div class="card"><div class="card-hd"><div class="card-t">案件列表（共 {len(rows)} 条）</div><span style="font-size:11px;color:#9aabc0">每页 10 条</span></div>
-    <table><thead><tr><th>序号</th><th>案件名称</th><th>主要罪名</th><th>审理法院</th><th>办理状态</th><th>立案日期</th><th>承办法官</th><th>操作</th></tr></thead>
-    <tbody>{trs}</tbody></table></div>"""
-    return layout("案件管理", "案件管理", "/cases", body)
+                f"<td class='ops'><a href='/case/{r['case_id']}'>查看详情</a></td></tr>")
+    rule = ("全部案件（含在办与已结案公开卷宗）" if u["role_name"] == "系统管理员" else
+            "仅已结案公开卷宗" if u["role_name"] == "律师" else
+            "本人承办的在办案件 + 全部已结案公开卷宗" if u["role_name"] == "法官" else
+            "全部在办案件（办理记录登记）+ 全部已结案公开卷宗")
+    body = f"""<div class="scope-tip">当前身份：{s(u['name'])}（{s(u['role_name'])}）｜可见范围：{rule}</div>
+    <form method="get" action="/cases" class="toolbar">
+      <input class="inp" name="kw" value="{s(kw)}" style="width:220px" placeholder="按案件名称 / 案号 / 关键词检索">
+      <select class="sel" name="status">{sopt}</select>
+      <select class="sel" name="crime">{copt}</select>
+      <button class="btn btn-primary">筛 选</button>
+      <a class="btn btn-light" href="/cases">重置</a></form>
+    <div class="card"><div class="card-hd"><div class="card-t">案件卷宗列表（共 {len(rows)} 件）</div>
+      <span style="font-size:11px;color:#9aabc0">点击案件名称或“查看详情”查阅卷宗</span></div>
+    <table><thead><tr><th>案号</th><th>案件名称 / 范围</th><th>案由</th><th>审理法院</th><th>办理状态</th><th>立案日期</th><th>承办法官</th><th>操作</th></tr></thead>
+    <tbody>{trs or '<tr><td colspan="8" style="text-align:center;color:#9aabc0">未找到符合条件的案件</td></tr>'}</tbody></table></div>"""
+    return layout(u, "案件管理", "案件管理", "/cases", body)
 
 
-def case_detail_page(cid):
-    r = q("SELECT * FROM dbo.V_CaseFullInfo WHERE case_id=?", (cid,))[0]
+def case_detail_page(u, cid):
+    r = q("SELECT * FROM dbo.V_CaseFullInfo WHERE case_id=?", (cid,))
+    if not r:
+        return '<div class="card"><div class="notice-t">未找到该案件卷宗</div></div>'
+    r = r[0]
+    if not can_view_case(u, r):
+        return layout(u, "无权查看", "案件管理 / 案件详情", "/cases",
+                      '<div class="card"><div class="card-t">当前账号无权查看此在办案件</div>'
+                      '<div class="notice-d" style="margin-top:10px">在办案件仅限承办法官、录入员与系统管理员查阅；'
+                      '案件结案并公开后，所有登录用户均可查阅卷宗。</div>'
+                      '<a class="btn btn-primary" style="display:inline-block;margin-top:16px;line-height:32px" href="/cases">返回案件列表</a></div>')
     pro = q("SELECT stage,op_time,operator,remark FROM dbo.Progress WHERE case_id=? ORDER BY op_time", (cid,))
-    defs = q("""SELECT cr.crime_name,s.article_no,s.law_name FROM dbo.CaseCrime cc JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id
-                LEFT JOIN dbo.CaseStatute cs ON cs.case_id=cc.case_id LEFT JOIN dbo.Statute s ON s.statute_id=cs.statute_id WHERE cc.case_id=?""", (cid,))
-    steps = "".join(f'<span class="flow-step {"done" if p["stage"] in ("受理","指派","办理","结案") else ""}">{s(p["stage"])}</span>'
-                    + ('<span class="flow-arrow">→</span>' if i < 3 else '')
-                    for i, p in enumerate(pro))
-    if not steps:
-        steps = '<span class="flow-step">受理</span><span class="flow-arrow">→</span><span class="flow-step">指派</span><span class="flow-arrow">→</span><span class="flow-step">办理</span><span class="flow-arrow">→</span><span class="flow-step">结案</span>'
-    tl = "".join(f'<div class="tl-item"><div class="tl-t">{s(p["stage"])} · {s(p["operator"])}</div>'
-                 f'<div class="tl-d">{str(p["op_time"])[:16]}　{s(p["remark"])}</div></div>' for p in pro)
-    drows = "".join(f"<tr><td>{s(d['crime_name'])}</td><td>{s(d['article_no'])}</td><td>{s(d['law_name'])}</td></tr>" for d in defs)
+    # 展示案件关联《刑法》条款及条文内容
+    defs = q("""SELECT s.article_no, s.content
+                FROM dbo.CaseStatute cs JOIN dbo.Statute s ON s.statute_id=cs.statute_id
+                WHERE cs.case_id=? ORDER BY s.statute_id""", (cid,))
+    crimes = [x["crime_name"] for x in q("""SELECT cr.crime_name FROM dbo.CaseCrime cc JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id WHERE cc.case_id=?""", (cid,))]
+    drows = "".join(f"<tr><td><b>{s(d['article_no'])}</b></td>"
+                    f"<td style='white-space:normal;line-height:1.8'>{s(d['content'])}</td></tr>" for d in defs)
     defs_p = q("SELECT name,gender,age,id_card FROM dbo.Defendant WHERE case_id=?", (cid,))
     prows = "".join(f"<tr><td>{s(d['name'])}</td><td>{s(d['gender'])}</td><td class='num'>{d['age']}</td>"
                     f"<td class='num'>{s(d['id_card'][:6]+'********'+d['id_card'][-4:])}</td></tr>" for d in defs_p)
-    body = f"""<div class="card"><div class="card-hd"><div class="card-t">{s(r['case_name'])} · 案件办理详情</div>
-      <button class="btn btn-primary">登记办理环节</button></div>
-      <div class="toolbar" style="margin-bottom:8px"><span class="badge b-doing">{s(r['status'])}</span>
-      <span style="color:#7f91a8">审理法院：{s(r['court_name'])}　|　承办法官：{s(r['handler_name'])}　|　立案日期：{str(r['filing_date'])[:10]}　|　审理天数：{r['handle_days']} 天</span></div>
-      <div class="flow">{steps}</div></div>
-    <div class="grid-2"><div class="card"><div class="card-hd"><div class="card-t">办理进度记录</div></div><div class="timeline">{tl or '<div class="notice-d">暂无进度记录</div>'}</div></div>
-    <div class="card"><div class="card-hd"><div class="card-t">关联罪名与《刑法》条款</div></div>
-      <table><thead><tr><th>罪名</th><th>条款号</th><th>法律依据</th></tr></thead><tbody>{drows}</tbody></table>
-      <div style="margin-top:14px"><div class="card-t" style="margin-bottom:6px">判决结果</div>
-      <div style="font-size:12px;color:#465b76;line-height:1.8">{s(r['verdict']) or '尚在办理中'}</div></div></div></div>
-    <div class="card"><div class="card-hd"><div class="card-t">被告人信息（案件与被告人一对多关系）</div></div>
-      <table><thead><tr><th>姓名</th><th>性别</th><th>年龄</th><th>证件号码（脱敏）</th></tr></thead><tbody>{prows}</tbody></table></div>"""
-    return layout("案件办理详情", "案件管理 / 案件详情", "/cases", body)
+    stages = ["受理", "指派", "办理", "结案"]
+    cur_idx = stages.index(r["status"]) if r["status"] in stages else 0
+    steps = "".join(f'<span class="flow-step {"done" if i <= cur_idx else ""}">{st}</span>'
+                    + ('<span class="flow-arrow">→</span>' if i < 3 else '') for i, st in enumerate(stages))
+    tl = "".join(f'<div class="tl-item"><div class="tl-t">{s(p["stage"])} · {s(p["operator"])}</div>'
+                 f'<div class="tl-d">{str(p["op_time"])[:16]}　{s(p["remark"])}</div></div>' for p in pro)
+    closed = r["status"] == "结案"
+    body = f"""<div class="scope-tip"><a href="/cases">← 返回案件列表</a>　|　
+      {'已公开裁判卷宗 · 全员可查阅' if closed else '在办案件 · 按承办权限查阅'}</div>
+    <div class="card dossier-head" id="dossierHead" data-handler="{s(r['handler_name'])}" data-status="{s(r['status'])}">
+      <div class="dossier-no">{s(case_no(r['court_name'], r['filing_date'], r['case_id']))}</div>
+      <div class="dossier-title">{s(r['case_name'])}</div>
+      <div class="dossier-sub">刑事一审案件 · 案由：{s('、'.join(crimes) or '待关联')} · 
+        <span class="badge {'b-closed' if closed else 'b-doing'}">{s(r['status'])}</span></div>
+      <div class="flow" style="margin-top:14px">{steps}</div>
+    </div>
+    <div class="card"><div class="card-hd"><div class="card-t">卷宗基本信息</div></div>
+      <table class="dossier-info"><tbody>
+      <tr><th>案件名称</th><td>{s(r['case_name'])}</td><th>审理法院</th><td>{s(r['court_name'])}（{s(r['level'])}人民法院）</td></tr>
+      <tr><th>案　由</th><td>{s('、'.join(crimes) or '待关联')}</td><th>承办法官</th><td>{s(r['handler_name'])}</td></tr>
+      <tr><th>立案日期</th><td class="num">{str(r['filing_date'])[:10]}</td>
+          <th>{'裁判日期' if closed else '在办天数'}</th><td class="num">{str(r['closing_date'])[:10] if closed and r['closing_date'] else (str(r['handle_days']) + ' 天')}</td></tr>
+      <tr><th>审理天数</th><td class="num">{r['handle_days']} 天</td><th>公开属性</th><td>{'裁判信息已公开' if closed else '暂未公开（办理中）'}</td></tr>
+      </tbody></table></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-hd"><div class="card-t">当事人信息（被告人）</div></div>
+        <table><thead><tr><th>姓名</th><th>性别</th><th>年龄</th><th>证件号码（脱敏）</th></tr></thead><tbody>{prows}</tbody></table>
+        <div style="margin-top:14px"><div class="card-t" style="margin-bottom:6px">{'裁判结果' if closed else '审理进展'}</div>
+        <div class="verdict-box">{s(r['verdict']) if closed and r['verdict'] else '案件尚在办理中，暂无生效裁判结果'}</div></div></div>
+      <div class="card"><div class="card-hd"><div class="card-t">办理流程记录</div></div>
+        <div class="timeline">{tl or '<div class="notice-d">暂无进度记录</div>'}</div></div></div>
+    <div class="card"><div class="card-hd"><div class="card-t">法律依据（《中华人民共和国刑法》条款）</div></div>
+      <table><thead><tr><th style="width:130px">条款号</th><th>条文内容</th></tr></thead><tbody>{drows}</tbody></table></div>"""
+    return layout(u, "案件办理详情", "案件管理 / 案件详情", "/cases", body)
 
 
-def search_page(crime="盗窃罪", articles="第264条,第266条", keywords="盗窃,有期徒刑,罚金"):
-    rows = similar_data(crime, articles, keywords)
+def search_page(u, crime="盗窃罪", articles="第264条,第266条", keywords="盗窃,有期徒刑,罚金"):
+    rows = similar_data(u, crime, articles, keywords)
     badge = {"结案": "b-closed", "办理": "b-doing", "受理": "b-accept"}
     trs = ""
-    for i, r in enumerate(rows[:8], 1):
+    for i, r in enumerate(rows[:10], 1):
         sim = float(r["similarity"])
-        trs += (f"<tr><td class='num'>{i}</td><td><b>{s(r['case_name'])}</b></td>"
+        trs += (f"<tr data-handler=\"{s(r['handler_name'])}\" data-status=\"{s(r['status'])}\">"
+                f"<td class='num'>{i}</td><td><b><a href='/case/{r['case_id']}'>{s(r['case_name'])}</a></b></td>"
                 f"<td><div class='bar-bg'><div class='bar-fg' style='width:{min(100,sim):.0f}%'></div></div>"
                 f"<span class='sim-hi num'>{sim:.2f}</span></td>"
                 f"<td class='num'>{float(r['crime_score']):.1f}</td><td class='num'>{float(r['article_score']):.2f}</td>"
                 f"<td class='num'>{float(r['keyword_score']):.2f}</td>"
                 f"<td><span class='badge {badge.get(r['status'],'b-accept')}'>{s(r['status'])}</span></td>"
                 f"<td style='white-space:normal;max-width:290px'>{s(r['verdict'])}</td></tr>")
-    body = f"""<div class="card"><div class="card-hd"><div class="card-t">类案检索条件</div><span style="font-size:11px;color:#9aabc0">调用 usp_SearchSimilarCases</span></div>
+    body = f"""<div class="scope-tip">类案检索面向公开案例库；在办案件按当前角色权限过滤，点击案件名称可查阅卷宗详情</div>
+    <div class="card"><div class="card-hd"><div class="card-t">类案检索条件</div><span style="font-size:11px;color:#9aabc0">罪名 + 条款 + 关键词加权比对</span></div>
       <form method="post" action="/search" class="toolbar" style="margin-bottom:0">
       <span style="color:#5c708a">罪名</span><input class="inp" name="crime" value="{s(crime)}" style="width:130px">
       <span style="color:#5c708a">条款号</span><input class="inp" name="articles" value="{s(articles)}" style="width:180px">
@@ -252,10 +383,10 @@ def search_page(crime="盗窃罪", articles="第264条,第266条", keywords="盗
       {legend([("罪名 40 分 + 法条 40 分 + 关键词 20 分", "#2b7de9")])}</div>
       <table><thead><tr><th>排名</th><th>案件名称</th><th>综合相似度</th><th>罪名分</th><th>法条分</th><th>关键词分</th><th>状态</th><th>判决要点</th></tr></thead>
       <tbody>{trs}</tbody></table></div>"""
-    return layout("类案检索", "类案检索", "/search", body)
+    return layout(u, "类案检索", "类案检索", "/search", body)
 
 
-def stats_page():
+def stats_page(u):
     k = kpi_data(); c = chart_data(); combo = combo_data(); rank = rank_data()
     st = q("""SELECT cat.category_name AS 罪名大类, COUNT(*) AS 案件数,
                      SUM(CASE WHEN k.status=N'结案' THEN 1 ELSE 0 END) AS 结案数,
@@ -275,64 +406,82 @@ def stats_page():
       <div class="card"><div class="card-hd"><div class="card-t">各法院结案量与结案率</div>
         {legend([("案件总数", "#7cb7ff"), ("结案数", "#2b7de9"), ("结案率", "#f2b13c")])}</div>
         <div id="chart-combo"></div></div></div>
-    <div class="card"><div class="card-hd"><div class="card-t">按罪名大类统计（usp_CaseStatistics）</div></div>
+    <div class="card"><div class="card-hd"><div class="card-t">按罪名大类统计</div></div>
       <table><thead><tr><th>罪名大类</th><th>案件数</th><th>结案数</th><th>结案率</th><th>平均审理天数</th></tr></thead>
       <tbody>{trows}</tbody></table></div>"""
-    return layout("统计分析", "统计分析", "/stats", body, {"combo": combo})
+    return layout(u, "统计分析", "统计分析", "/stats", body, {"combo": combo})
 
 
-def alerts_page():
-    rows = q("""SELECT a.alert_id,c.case_name,a.alert_type,a.alert_time,a.message,c.status
-                FROM dbo.Alert a JOIN dbo.[Case] c ON c.case_id=a.case_id ORDER BY a.alert_time DESC""")
-    threshold = q("SELECT param_value FROM dbo.SysConfig WHERE param_name='overdue_days'")[0]["param_value"]
-    items = "".join(f"""<div class="notice-row"><div class="notice-ic">⚑</div><div style="flex:1">
-      <div class="notice-t">{s(r['case_name'])}<span class="tag">{s(r['alert_type'])}</span></div>
-      <div class="notice-d">{s(r['message'])}　|　触发时间：{str(r['alert_time'])[:16]}　|　当前状态：{s(r['status'])}</div></div>
-      <button class="btn btn-light">督办处理</button></div>""" for r in rows)
-    body = f"""<div class="toolbar"><span class="badge b-accept">预警阈值：立案后 {s(threshold)} 天未结案</span>
-      <span style="color:#8b9cb4">由触发器 trg_Case_OverdueAlert 自动生成，同一案件不重复预警</span></div>
-    <div class="card"><div class="card-hd"><div class="card-t">超期督办预警（共 {len(rows)} 条）</div><button class="btn btn-primary">全部标记已阅</button></div>
-      {items or '<div class="notice-d">当前无超期预警</div>'}</div>
-    <div class="grid-2"><div class="card"><div class="card-hd"><div class="card-t">预警触发规则</div></div>
-      <table><tbody>
-      <tr><td style="color:#7f91a8;width:110px">阈值来源</td><td>SysConfig 表 overdue_days 参数（当前 {s(threshold)} 天）</td></tr>
-      <tr><td style="color:#7f91a8">触发条件</td><td>案件状态不为“结案”且立案天数超过阈值</td></tr>
-      <tr><td style="color:#7f91a8">去重策略</td><td>同一案件同类型预警仅生成一次，不重复写入</td></tr>
-      <tr><td style="color:#7f91a8">触发时机</td><td>Case 表 INSERT / UPDATE 后由 trg_Case_OverdueAlert 执行</td></tr>
+def alerts_page(u):
+    rows = q("""SELECT a.alert_id,a.case_id,c.case_name,a.alert_time,a.message,c.status,
+                       c.filing_date,v.handler_name,DATEDIFF(DAY,c.filing_date,GETDATE()) AS overdue_days
+                FROM dbo.Alert a JOIN dbo.[Case] c ON c.case_id=a.case_id
+                LEFT JOIN dbo.V_CaseFullInfo v ON v.case_id=c.case_id
+                ORDER BY a.alert_time DESC""")
+    if u["role_name"] == "法官":
+        rows = [r for r in rows if r["handler_name"] == u["name"]]
+    items = "".join(f"""<div class="notice-row" data-handler="{s(r['handler_name'])}"><div class="notice-ic">⚑</div><div style="flex:1">
+      <div class="notice-t"><a href="/case/{r['case_id']}">{s(r['case_name'])}</a><span class="tag">已超期 {r['overdue_days']} 天</span></div>
+      <div class="notice-d">承办法官：{s(r['handler_name'])}　|　当前状态：{s(r['status'])}　|　提醒时间：{str(r['alert_time'])[:16]}</div></div>
+      <a class="btn btn-light" href="/case/{r['case_id']}">查看卷宗</a></div>""" for r in rows)
+    body = f"""<div class="scope-tip">超期标准：立案后 90 天仍未结案　|　系统自动核对并列入督办清单，案件办结后自动销号</div>
+    <div class="card"><div class="card-hd"><div class="card-t">待督办案件（共 {len(rows)} 件）</div>
+      <span style="font-size:11px;color:#9aabc0">按超期提醒时间排序</span></div>
+      {items or '<div class="notice-d">当前无超期督办事项</div>'}</div>
+    <div class="grid-2"><div class="card"><div class="card-hd"><div class="card-t">督办规则说明</div></div>
+      <table class="dossier-info"><tbody>
+      <tr><th style="width:100px">超期标准</th><td>立案满 90 天仍未结案的案件</td></tr>
+      <tr><th>提醒方式</th><td>系统每日核对，自动生成督办提醒</td></tr>
+      <tr><th>去重规则</th><td>每件案件只提醒一次，避免重复打扰</td></tr>
+      <tr><th>销号条件</th><td>案件办结后自动移出督办清单</td></tr>
       </tbody></table></div>
     <div class="card"><div class="card-hd"><div class="card-t">督办处置流程</div></div>
-      <div class="flow"><span class="flow-step">自动预警</span><span class="flow-arrow">→</span><span class="flow-step">法官督办</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>
-      <div class="notice-d" style="margin-top:12px;line-height:1.9">预警信息写入 Alert 表并实时展示在督办页面，承办法官据此催办案件；完成结案后触发器不再新增预警，形成闭环管理。</div>
+      <div class="flow"><span class="flow-step">自动提醒</span><span class="flow-arrow">→</span><span class="flow-step">法官核实</span><span class="flow-arrow">→</span><span class="flow-step">补录进度</span><span class="flow-arrow">→</span><span class="flow-step done">结案销号</span></div>
+      <div class="notice-d" style="margin-top:12px;line-height:1.9">承办法官收到督办提醒后，核实案件办理进度并及时补录审理环节；案件结案归档后，该提醒自动销号，形成闭环管理。</div>
     </div></div>"""
-    return layout("预警督办", "预警督办", "/alerts", body)
+    return layout(u, "预警督办", "预警督办", "/alerts", body)
 
 
-def users_page():
+def users_page(u):
+    if u["role_name"] != "系统管理员":
+        return layout(u, "无权访问", "系统管理", "/users",
+                      '<div class="card"><div class="card-t">仅系统管理员可查看账号权限管理</div>'
+                      '<div class="notice-d" style="margin-top:10px">如需调整账号或角色，请联系系统管理员。</div></div>')
     rows = q("SELECT u.user_id,u.username,u.name,r.role_name,u.phone,u.email FROM dbo.[User] u JOIN dbo.Role r ON r.role_id=u.role_id ORDER BY u.user_id")
     roles = q("SELECT role_name,description FROM dbo.Role ORDER BY role_id")
     trs = "".join(f"<tr><td class='num'>{r['user_id']}</td><td><b>{s(r['username'])}</b></td><td>{s(r['name'])}</td>"
                   f"<td><span class='badge b-doing'>{s(r['role_name'])}</span></td><td>{s(r['phone'])}</td><td>{s(r['email'])}</td>"
-                  f"<td><span class='badge b-closed'>启用</span></td><td class='ops'><span>编辑</span><span>重置密码</span></td></tr>" for r in rows)
+                  f"<td><span class='badge b-closed'>启用</span></td></tr>" for r in rows)
     rrs = "".join(f"<div class='notice-row'><div class='notice-ic' style='background:#eaf3ff;color:#2b7de9'>☰</div>"
                   f"<div><div class='notice-t'>{s(r['role_name'])}</div><div class='notice-d'>{s(r['description'])}</div></div></div>" for r in roles)
-    body = f"""<div class="toolbar"><input class="inp" style="width:220px" placeholder="搜索账号 / 姓名">
-      <select class="sel"><option>全部角色</option><option>系统管理员</option><option>法官</option><option>律师</option><option>录入员</option></select>
-      <button class="btn btn-primary">＋ 新增账号</button></div>
+    body = f"""<div id="adminOnly"><div class="scope-tip">本页仅系统管理员可见，用于维护办案账号与角色分工；普通角色登录后不显示该菜单</div>
     <div class="grid-32"><div class="card"><div class="card-hd"><div class="card-t">系统账号列表（共 {len(rows)} 个）</div></div>
-      <table><thead><tr><th>编号</th><th>用户账号</th><th>姓名</th><th>角色</th><th>联系电话</th><th>邮箱</th><th>状态</th><th>操作</th></tr></thead>
+      <table><thead><tr><th>编号</th><th>用户账号</th><th>姓名</th><th>角色</th><th>联系电话</th><th>邮箱</th><th>状态</th></tr></thead>
       <tbody>{trs}</tbody></table></div>
-    <div class="card"><div class="card-hd"><div class="card-t">角色权限说明</div></div>{rrs}</div></div>"""
-    return layout("账号权限", "账号权限", "/users", body)
+    <div class="card"><div class="card-hd"><div class="card-t">角色与案件可见范围</div></div>{rrs}
+      <div class="notice-d" style="margin-top:10px;line-height:1.9">
+      已结案公开卷宗所有角色均可查阅；在办案件按角色区分：法官仅见本人承办案件，录入员可登记办理记录，律师仅检索已公开裁判文书。</div></div></div></div>"""
+    return layout(u, "账号权限", "账号权限", "/users", body)
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send(self, text, ctype="text/html; charset=utf-8", status=200):
+    def send(self, text, ctype="text/html; charset=utf-8", status=200, cookie=None):
         b = text.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(b)))
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(b)
+
+    def redirect(self, url, cookie=None):
+        self.send_response(302)
+        self.send_header("Location", url)
+        self.send_header("Content-Length", "0")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
 
     def static(self, name):
         p = os.path.join(BASE, name.lstrip("/"))
@@ -348,40 +497,54 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         p = urlparse(self.path).path
+        qs = parse_qs(urlparse(self.path).query)
+        if p in ("/ui.css", "/ui.js"):
+            return self.static(p)
+        if p in ("/", "/login"):
+            return self.send(login_page())
+        u = current_user(self)
+        if not u:
+            return self.redirect("/login")
+        if p == "/logout":
+            m = re.search(r"LCSESSION=([0-9a-f]{32})", self.headers.get("Cookie", ""))
+            if m:
+                SESSIONS.pop(m.group(1), None)
+            return self.redirect("/login", "LCSESSION=; Path=/; Max-Age=0; SameSite=Lax")
         routes = {
-            "/": lambda: self.send(login_page()),
-            "/login": lambda: self.send(login_page()),
-            "/ui.css": lambda: self.static("ui.css"),
-            "/ui.js": lambda: self.static("ui.js"),
-            "/dashboard": lambda: self.send(dashboard_page()),
-            "/cases": lambda: self.send(cases_page()),
-            "/search": lambda: self.send(search_page()),
-            "/stats": lambda: self.send(stats_page()),
-            "/alerts": lambda: self.send(alerts_page()),
-            "/users": lambda: self.send(users_page()),
+            "/dashboard": lambda: self.send(dashboard_page(u)),
+            "/cases": lambda: self.send(cases_page(u, qs.get("kw", [""])[0], qs.get("status", [""])[0], qs.get("crime", [""])[0])),
+            "/search": lambda: self.send(search_page(u)),
+            "/stats": lambda: self.send(stats_page(u)),
+            "/alerts": lambda: self.send(alerts_page(u)),
+            "/users": lambda: self.send(users_page(u)),
         }
         if p.startswith("/case/"):
-            cid = int(p.split("/")[-1])
-            return self.send(case_detail_page(cid))
+            try:
+                cid = int(p.split("/")[-1])
+            except ValueError:
+                return self.send("Not Found", status=404)
+            return self.send(case_detail_page(u, cid))
         routes.get(p, lambda: self.send("Not Found", status=404))()
 
     def do_POST(self):
         p = urlparse(self.path).path
         f = self.form()
         if p == "/login":
-            try:
-                u = q("SELECT user_id,name FROM dbo.[User] WHERE username=? AND password=?", (f.get("username", ""), f.get("password", "")))
-                if u:
-                    q("INSERT INTO dbo.LoginLog(user_id,login_time,ip) VALUES (?,GETDATE(),?)", (u[0]["user_id"], self.client_address[0]))
-                    return self.send(dashboard_page())
-            except Exception:
-                pass
-            return self.send(login_page() + "<script>alert('账号或密码错误')</script>")
+            r = q("SELECT user_id FROM dbo.[User] WHERE username=? AND password=?",
+                  (f.get("username", ""), f.get("password", "")))
+            if r:
+                uid = r[0]["user_id"]
+                q("INSERT INTO dbo.LoginLog(user_id,login_time,ip) VALUES (?,GETDATE(),?)",
+                  (uid, self.client_address[0]))
+                tok = uuid.uuid4().hex
+                SESSIONS[tok] = user_by_id(uid)
+                return self.redirect("/dashboard", f"LCSESSION={tok}; Path=/; HttpOnly; SameSite=Lax")
+            return self.send(login_page("账号或密码错误"))
+        u = current_user(self)
+        if not u:
+            return self.redirect("/login")
         if p == "/search":
-            return self.send(search_page(f.get("crime", "盗窃罪"), f.get("articles", ""), f.get("keywords", "")))
-        if p == "/cases":
-            q("INSERT INTO dbo.[Case](case_name,status,filing_date,court_id) VALUES (?,N'受理',GETDATE(),1)", (f.get("case_name", "新录入案件"),))
-            return self.send(cases_page())
+            return self.send(search_page(u, f.get("crime", "盗窃罪"), f.get("articles", ""), f.get("keywords", "")))
         self.send("Not Found", status=404)
 
 

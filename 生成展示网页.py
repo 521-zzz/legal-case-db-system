@@ -1,17 +1,22 @@
 # -*- coding: utf-8 -*-
-"""将真实连库应用端导出为免后端的静态展示站点，供 GitHub Pages / 公开链接访问。"""
-import os, re, shutil, urllib.request
+"""将真实连库应用端导出为免后端的静态只读演示站点，供 GitHub Pages / 公开链接访问。
+登录后角色、案件可见范围与退出行为由 static.js 在浏览器端按实跑数据快照模拟。
+"""
+import os, re, shutil, urllib.request, urllib.parse, http.cookiejar, pyodbc
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(BASE, "网页展示")
 APP = "http://127.0.0.1:8765"
 REPO = "https://github.com/521-zzz/legal-case-db-system"
 ANALYTICS = '<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>'
+TIP = '<div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="index.html">项目首页</a> · <a href="login.html">登录 / 切换角色</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>'
 
+# 重新构建站点目录，避免旧页面残留
+if os.path.isdir(SITE):
+    shutil.rmtree(SITE)
 os.makedirs(SITE, exist_ok=True)
-os.makedirs(os.path.join(SITE, "截图"), exist_ok=True)
 
-for fn in ("ui.css", "ui.js"):
+for fn in ("ui.css", "ui.js", "static.js"):
     shutil.copyfile(os.path.join(BASE, "应用端", fn), os.path.join(SITE, fn))
 shutil.copyfile(os.path.join(BASE, "报告正文.pdf"), os.path.join(SITE, "报告正文.pdf"))
 shutil.copyfile(os.path.join(BASE, "数据库实现.sql"), os.path.join(SITE, "数据库实现.sql"))
@@ -24,60 +29,58 @@ for sub in ("第五章截图", "第四章图", "第四章截图", "案例图"):
         if f.lower().endswith(".png"):
             shutil.copyfile(os.path.join(src, f), os.path.join(dst, f))
 
-# 读取案件编号与名称，用于生成逐案详情页与检索结果跳转
-CASE_NAMES = {}
-try:
-    import pyodbc
-    _cn = pyodbc.connect("DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;"
-                         "DATABASE=LegalCaseDB;Trusted_Connection=yes;", timeout=5)
-    _cur = _cn.cursor()
-    _cur.execute("SELECT case_id, case_name FROM dbo.[Case] ORDER BY case_id")
-    CASE_NAMES = {int(r[0]): r[1].strip() for r in _cur.fetchall()}
-    _cn.close()
-except Exception as _e:
-    print("warning: cannot read case list:", _e)
+# 以管理员身份登录本地应用，抓取最新页面快照
+CJ = http.cookiejar.CookieJar()
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CJ))
+login_data = urllib.parse.urlencode({"username": "admin", "password": "Admin@123"}).encode()
+OPENER.open(urllib.request.Request(APP + "/login", data=login_data), timeout=20)
 
-PAGES = [
-    ("/dashboard", "dashboard.html"),
-    ("/cases", "cases.html"),
-    ("/search", "search.html"),
-    ("/stats", "stats.html"),
-    ("/alerts", "alerts.html"),
-    ("/users", "users.html"),
-] + [("/case/%d" % cid, "case-detail-%d.html" % cid) for cid in CASE_NAMES]
+cn = pyodbc.connect("DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;"
+                    "DATABASE=LegalCaseDB;Trusted_Connection=yes;", timeout=10)
+CASE_IDS = [int(r[0]) for r in cn.cursor().execute("SELECT case_id FROM dbo.[Case] ORDER BY case_id").fetchall()]
+cn.close()
 
-ROUTE_MAP = {"/": "index.html", "/dashboard": "dashboard.html", "/cases": "cases.html",
-             "/search": "search.html", "/stats": "stats.html",
-             "/alerts": "alerts.html", "/users": "users.html"}
+ROUTE_MAP = {"/dashboard": "dashboard.html", "/cases": "cases.html", "/search": "search.html",
+             "/stats": "stats.html", "/alerts": "alerts.html", "/users": "users.html"}
+PAGES = [(r, f) for r, f in ROUTE_MAP.items()] + [("/case/%d" % cid, "case-detail-%d.html" % cid) for cid in CASE_IDS]
 
-for route, fname in PAGES:
-    html = urllib.request.urlopen(APP + route, timeout=20).read().decode("utf-8")
+
+def rewrite(html, is_login=False):
     html = html.replace('href="/ui.css"', 'href="ui.css"')
     html = html.replace('src="/ui.js"', 'src="ui.js"')
     html = html.replace('href="/"', 'href="index.html"')
+    html = html.replace('href="/logout"', 'href="login.html"')
+    html = html.replace('action="/login"', 'action="login.html"')
+    html = html.replace('action="/search"', 'action="search.html"')
     for r, f in ROUTE_MAP.items():
         html = html.replace('href="' + r + '"', 'href="' + f + '"')
         html = html.replace("href='" + r + "'", 'href="' + f + '"')
-    html = html.replace('action="/login"', 'action="index.html"')
-    html = html.replace('action="/search"', 'action="search.html"')
-    html = html.replace("action='/search'", 'action="search.html"')
-    # 应用端详情链接为单引号 href='/case/N'，按编号导出独立静态详情页
     html = re.sub(r"href=['\"]/case/(\d+)['\"]",
                   lambda m: 'href="case-detail-%s.html"' % m.group(1), html)
-    if fname == "search.html":
-        for cid, name in CASE_NAMES.items():
-            html = html.replace("<b>" + name + "</b>",
-                                '<a href="case-detail-%d.html"><b>%s</b></a>' % (cid, name))
     html = html.replace('</head>', ANALYTICS + '</head>')
-    # 在线介绍条：说明数据快照来源
-    html = html.replace('<body>', '<body><div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="index.html">项目首页</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>')
+    if not is_login:
+        html = html.replace('<body>', '<body>' + TIP)
+    html = html.replace('</body>', '<script src="static.js"></script></body>')
+    return html
+
+
+# 登录页（演示登录与角色切换入口）
+login_html = rewrite(OPENER.open(APP + "/login", timeout=20).read().decode("utf-8"), is_login=True)
+with open(os.path.join(SITE, "login.html"), "w", encoding="utf-8") as fp:
+    fp.write(login_html)
+print("exported login.html", len(login_html))
+
+# 业务页面与逐案卷宗详情页
+for route, fname in PAGES:
+    html = OPENER.open(APP + route, timeout=20).read().decode("utf-8")
+    html = rewrite(html)
     with open(os.path.join(SITE, fname), "w", encoding="utf-8") as fp:
         fp.write(html)
     print("exported", fname, len(html))
 
-# 保留旧入口兼容
-if os.path.exists(os.path.join(SITE, "case-detail-1.html")):
-    shutil.copyfile(os.path.join(SITE, "case-detail-1.html"),
+# 旧入口兼容
+if CASE_IDS:
+    shutil.copyfile(os.path.join(SITE, "case-detail-%d.html" % CASE_IDS[0]),
                     os.path.join(SITE, "case-detail.html"))
 
 GALLERY = [
@@ -145,19 +148,19 @@ footer a{color:#8fc0ff}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid,.grid2,.shots{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:28px}}
 @media(max-width:560px){.grid,.grid2,.shots{grid-template-columns:1fr}}
 </style></head><body>
-<div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="dashboard.html">进入系统演示</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>
+<div class="online-tip">公开演示页 · 数据快照来自 SQL Server LegalCaseDB 实跑结果 · <a href="login.html">登录 / 切换角色</a> · <a href="报告正文.pdf" target="_blank">查看报告 PDF</a></div>
 <div class="hero"><div class="wrap">
 <div class="badge">数据库系统（双语·中瑞）期末大项目 · 2026</div>
 <h1>法律案例管理与类案检索系统</h1>
-<p>面向刑事案例的结构化管理与类案辅助检索平台。基于《中华人民共和国刑法》公开条款精确关联，采用 SQL Server 2022 建模与实现，涵盖 16 张规范化业务表、条款级法条关联、加权相似度检索、案件状态流转校验与超期督办预警。</p>
+<p>面向刑事案例的结构化管理与类案辅助检索平台。基于《中华人民共和国刑法》公开条款精确关联，采用 SQL Server 2022 建模与实现，涵盖 16 张规范化业务表、30 件公开匿名刑事卷宗、条款级法条关联、加权相似度检索、案件状态流转校验与超期督办预警。</p>
 <div class="hero-actions">
-<a class="btn btn-pri" href="dashboard.html">▸ 进入系统演示</a>
+<a class="btn btn-pri" href="login.html">▸ 登录并进入系统演示</a>
 <a class="btn btn-ghost" href="报告正文.pdf" target="_blank">查看完整设计报告 PDF</a>
 <a class="btn btn-ghost" href="REPO_URL" target="_blank">GitHub 源码仓库</a>
 </div></div></div>
 <div class="wrap stats">
 <div class="stat"><b>16</b><span>规范化数据表</span></div>
-<div class="stat"><b>14</b><span>外键参照约束</span></div>
+<div class="stat"><b>30</b><span>公开匿名刑事卷宗</span></div>
 <div class="stat"><b>2</b><span>实用存储过程</span></div>
 <div class="stat"><b>2</b><span>业务触发器</span></div>
 <div class="stat"><b>44</b><span>页设计报告</span></div>
@@ -165,12 +168,12 @@ footer a{color:#8fc0ff}
 <main>
 <h2>系统核心能力</h2><p class="sub">围绕「受理 → 指派 → 办理 → 结案」全流程构建的刑事案例管理闭环</p>
 <div class="grid">
-<div class="card"><h3>▤ 案件全流程管理</h3><p>案件录入、被告人信息、承办人指派、四阶段办理时间线与判决要点统一维护，触发器校验状态流转合法性，禁止跳级与回退。</p><span class="tag">图 5-3 / 5-4</span></div>
+<div class="card"><h3>▤ 案件全流程管理</h3><p>30 件卷宗含规范案号、案由、被告人、法条依据与裁判结果；已结案卷宗全员可查，在办案件按承办人区分，触发器校验状态流转合法性。</p><span class="tag">图 5-3 / 5-4</span></div>
 <div class="card"><h3>⌕ 类案相似度检索</h3><p>罪名 40 分 + 法条条款重合度 40 分 + 案情关键词 20 分加权计算，按相似度降序返回类案并自动记录检索日志。</p><span class="tag">usp_SearchSimilarCases</span></div>
 <div class="card"><h3>◔ 多维统计与可视化</h3><p>立案结案趋势、罪名分布雷达、法院占比环形、高频罪名排行与结案率折柱组合图，全面支撑审判态势分析。</p><span class="tag">usp_CaseStatistics</span></div>
-<div class="card"><h3>⚑ 超期预警督办</h3><p>读取系统参数（90 天阈值），未结案超期自动生成督办预警，同案不重复，形成可追溯的预警处置闭环。</p><span class="tag">trg_Case_OverdueAlert</span></div>
-<div class="card"><h3>☰ 多角色权限分离</h3><p>系统管理员、法官、律师、录入员四类角色分权管理，登录行为记入 LoginLog，保障案例数据安全。</p><span class="tag">Role / User / LoginLog</span></div>
-<div class="card"><h3>▧ 条款级法条关联</h3><p>合成统一法条表，案件与罪名、法条通过中间表消解多对多关系，精确关联至《刑法》具体条款。</p><span class="tag">CaseStatute / CaseCrime</span></div>
+<div class="card"><h3>⚑ 超期预警督办</h3><p>立案满 90 天仍未结案自动列入督办清单，同案只提醒一次，承办法官补录进度、结案后自动销号。</p><span class="tag">闭环督办</span></div>
+<div class="card"><h3>☰ 多角色权限分离</h3><p>系统管理员、法官、律师、录入员四类角色分权管理；账号权限页仅管理员可见，登录与退出完整演示。</p><span class="tag">Role / User / LoginLog</span></div>
+<div class="card"><h3>▧ 条款级法条关联</h3><p>合成统一法条表，案件与罪名、法条通过中间表消解多对多关系，精确关联至《刑法》具体条款与条文内容。</p><span class="tag">CaseStatute / CaseCrime</span></div>
 </div>
 <h2>系统界面一览</h2><p class="sub">点击任意缩略图查看高清真实界面（数据均来自 SQL Server 实跑）</p>
 <div class="shots">""" + cards + """</div>
@@ -180,13 +183,13 @@ footer a{color:#8fc0ff}
 <div class="card"><h3>项目与数据说明</h3>
 <ul class="clean">
 <li>数据库：SQL Server 2022 Developer · LegalCaseDB</li>
-<li>数据：公开《刑法》条文与匿名化刑事典型案例，精确到条款</li>
+<li>数据：公开《刑法》条文与 30 件匿名化刑事卷宗，精确到条款</li>
 <li>实现：Python 标准库 HTTP 服务 + pyodbc，纯前端 SVG 图表，零外部依赖</li>
 <li>团队：张宗正（组长，60%）、周唐弘珂（30%）、龙静之（10%）</li>
 <li>本页为只读数据快照演示；本地运行完整可交互版本请下载仓库并启动应用端</li>
 </ul></div>
 <div class="card links"><h3>快速访问</h3>
-<a href="dashboard.html"><span>系统仪表盘演示</span><span>进入 →</span></a>
+<a href="login.html"><span>登录并进入系统演示（可切换角色）</span><span>进入 →</span></a>
 <a href="报告正文.pdf" target="_blank"><span>完整设计报告（Word / PDF 同源导出）</span><span>查看 PDF →</span></a>
 <a href="数据库实现.sql" target="_blank"><span>建库、存储过程、触发器完整 SQL</span><span>查看 SQL →</span></a>
 <a href="REPO_URL" target="_blank"><span>GitHub 源码仓库（含截图与生成脚本）</span><span>打开仓库 →</span></a>
@@ -194,9 +197,9 @@ footer a{color:#8fc0ff}
 </main>
 <footer>法律案例管理与类案检索系统 · 数据库系统期末大项目<br>
 代码与资料开源于 <a href="REPO_URL" target="_blank">github.com/521-zzz/legal-case-db-system</a></footer>
-</body></html>""".replace("REPO_URL", REPO)
+</body></html>"""
 index = index.replace("REPO_URL", REPO)
 
 with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as fp:
     fp.write(index)
-print("index.html done")
+print("index.html done, cases:", len(CASE_IDS))

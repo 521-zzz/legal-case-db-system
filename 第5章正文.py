@@ -2,8 +2,7 @@
 """第 5 章 系统实现正文（示例第 5 章风格：简短说明 + 应用界面截图 + 图题）"""
 
 PIC5 = os.path.join(OUT_DIR, "第五章截图")
-add_para("第 5 章  系统实现", size=16, bold=True, cn="黑体",
-         align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=28, page_break=True)
+add_chapter(5, "系统实现", page_break=True)
 
 # ---------- 5.1 实现方案与运行环境 ----------
 add_para("5.1  实现方案与运行环境", size=14, bold=True, cn="黑体", indent=False)

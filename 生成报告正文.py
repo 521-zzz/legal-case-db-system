@@ -60,24 +60,41 @@ def add_para(text, size=14, bold=False, cn="宋体", align=None, indent=True, sp
     set_font(r, cn=cn, size=size, bold=bold)
     return p
 
+def add_chapter(num, title, page_break=False):
+    """一级标题：居左，数字 Times New Roman 三号、汉字加粗宋体三号"""
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+    pf.line_spacing = Pt(28)
+    pf.space_before = Pt(0)
+    pf.space_after = Pt(0)
+    pf.keep_with_next = True
+    if page_break:
+        pf.page_break_before = True
+    r1 = p.add_run(str(num) + ".")
+    set_font(r1, cn="宋体", en="Times New Roman", size=16, bold=True)
+    r2 = p.add_run(title)
+    set_font(r2, cn="宋体", en="Times New Roman", size=16, bold=True)
+    return p
+
 # ============ 目录（按示例格式：各级标题均列出并标注页码，点线引导，正文页码自 1 起算） ============
 TOC_ITEMS = [
-    ("第 1 章  需求分析", 1),
+    ("1.需求分析", 1),
     ("1.1  设计任务", 2), ("1.2  用户角色分析", 2), ("1.3  功能模块分解", 2),
     ("1.4  业务需求分析", 2), ("1.4.1  案例管理模块", 3), ("1.4.2  类案检索模块", 3),
     ("1.4.3  统计分析模块", 3), ("1.4.4  权限管理模块", 3),
     ("1.5  数据流分析", 2), ("1.6  数据字典", 2), ("1.7  非功能性需求", 2), ("1.8  系统运行环境", 2),
-    ("第 2 章  概念结构设计", 1),
+    ("2.概念结构设计", 1),
     ("2.1  实体及属性定义", 2), ("2.2  联系分析", 2), ("2.3  实体联系汇总", 2),
-    ("第 3 章  逻辑结构设计", 1),
+    ("3.逻辑结构设计", 1),
     ("3.1  关系模式转换", 2), ("3.2  数据库表设计", 2),
-    ("第 4 章  数据库实现", 1),
+    ("4.数据库实现", 1),
     ("4.1  数据库实现总体架构", 2), ("4.2  数据库实现功能模块与对象统计", 2),
     ("4.3  索引与视图设计", 2), ("4.4  数据操作实现", 2),
     ("4.5  存储过程实现", 2), ("4.5.1  类案检索相似度存储过程", 3), ("4.5.2  案件多维统计存储过程", 3),
     ("4.6  触发器实现", 2), ("4.6.1  状态流转一致性触发器", 3), ("4.6.2  案件超期预警触发器", 3),
     ("4.7  完整性约束验证与本章小结", 2),
-    ("第 5 章  系统实现", 1),
+    ("5.系统实现", 1),
     ("5.1  实现方案与运行环境", 2), ("5.2  系统登录与主控界面", 2),
     ("5.3  案件管理与办理流程", 2), ("5.4  类案检索功能实现", 2),
     ("5.5  统计分析与数据可视化", 2), ("5.6  预警督办与账号权限管理", 2), ("5.7  本章小结", 2),
@@ -114,6 +131,10 @@ _f2 = OxmlElement('w:instrText'); _f2.set(qn('xml:space'), 'preserve'); _f2.text
 _f3 = OxmlElement('w:fldChar'); _f3.set(qn('w:fldCharType'), 'end')
 _fr._r.append(_f1); _fr._r.append(_f2); _fr._r.append(_f3)
 set_font(_fr, cn="宋体", size=12)
+
+# 报告正题（模板「XX系统」）：黑体二号居中加粗
+add_para("刑事卷宗管理系统", size=22, bold=True, cn="黑体",
+         align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=32)
 
 def set_cell_border(cell, top=None, bottom=None):
     tcPr = cell._tc.get_or_add_tcPr()
@@ -359,8 +380,7 @@ def add_appendix_code(code_text):
 
 def build_chapter1():
     # ---------- 1.1 设计任务 ----------
-    add_para("第 1 章  需求分析", size=16, bold=True, cn="黑体",
-             align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=28)
+    add_chapter(1, "需求分析")
     add_para("1.1  设计任务", size=14, bold=True, cn="黑体", indent=False)
     add_para("随着裁判文书公开力度不断加大，司法机关、律师及法律研究者积累了大量刑事案例数据。然而传统的案例管理方式主要依赖人工建档与表格检索，"
              "存在案件信息分散、罪名与适用法条难以对应、相似案例比对效率低、案件办理进度缺乏跟踪、缺少多维统计分析手段等问题，"
@@ -578,8 +598,7 @@ entity_desc = {
 }
 
 # ============ 概念结构设计 ============
-add_para("第 2 章  概念结构设计", size=16, bold=True, cn="黑体",
-         align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=28, page_break=True)
+add_chapter(2, "概念结构设计", page_break=True)
 
 add_para("2.1  实体及属性定义", size=14, bold=True, cn="黑体", indent=False)
 add_para("通过对系统业务需求进行分析，确定系统涉及的主要实体包括：用户、角色、案件、被告人、罪名、法条、法院、承办人、办理记录和检索日志共 10 个实体集。"
@@ -620,8 +639,7 @@ add_para("由上表可见，系统核心业务围绕案件实体展开，法院�
          "用户与日志实体则服务于权限控制与行为审计。")
 
 # ============ 逻辑结构设计 ============
-add_para("第 3 章  逻辑结构设计", size=16, bold=True, cn="黑体",
-         align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, spacing=28, page_break=True)
+add_chapter(3, "逻辑结构设计", page_break=True)
 
 add_para("3.1  关系模式转换", size=14, bold=True, cn="黑体", indent=False)
 add_para("依据概念结构设计所得的 E-R 图，将实体及联系转换为关系模式，并遵循第三范式（3NF）进行规范化处理。"

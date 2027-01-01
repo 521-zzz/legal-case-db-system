@@ -74,18 +74,18 @@ tr:hover td { background: #fafcff; }
 .notice-d { font-size: 11.5px; color: #8b9cb4; }
 .tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: #fff0e6; color: #e88a29; margin-left: 6px; }
 /* 登录页 */
-.login-body { background: linear-gradient(135deg,#0a2244 0%,#143d78 55%,#1e5cb8 100%); height: 100vh; display: flex; align-items: center; justify-content: center; }
-.login-box { width: 820px; height: 480px; background: #fff; border-radius: 14px; overflow: hidden; display: flex; box-shadow: 0 24px 60px rgba(0,0,0,.28); }
-.login-left { width: 390px; background: linear-gradient(160deg,#102f5e 0%,#194d96 100%); color: #fff; padding: 54px 40px; position: relative; }
+.login-body { background: linear-gradient(135deg,#0a2244 0%,#143d78 55%,#1e5cb8 100%); min-height: 100vh; padding: 24px 16px; display: flex; align-items: center; justify-content: center; }
+.login-box { width: 820px; max-width: 100%; min-height: 480px; background: #fff; border-radius: 14px; overflow: hidden; display: flex; box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+.login-left { width: 390px; background: linear-gradient(160deg,#102f5e 0%,#194d96 100%); color: #fff; padding: 42px 36px; position: relative; }
 .login-left h1 { font-size: 25px; line-height: 1.45; margin: 26px 0 14px; }
 .login-left p { font-size: 12px; color: #b6cde9; line-height: 1.9; }
 .login-badge { display: inline-block; border: 1px solid rgba(255,255,255,.3); border-radius: 20px; padding: 4px 12px; font-size: 10.5px; color: #c9ddf5; }
-.login-feats { margin-top: 52px; display: grid; gap: 12px; }
+.login-feats { margin-top: 36px; display: grid; gap: 12px; }
 .login-feats div { font-size: 11.5px; color: #d5e4f7; }
-.login-right { flex: 1; padding: 62px 56px; }
+.login-right { flex: 1; padding: 42px 46px; }
 .login-right h2 { font-size: 21px; color: #1c3152; margin-bottom: 6px; }
-.login-right .sub { font-size: 12px; color: #98a9bf; margin-bottom: 34px; }
-.fld { margin-bottom: 18px; }
+.login-right .sub { font-size: 12px; color: #98a9bf; margin-bottom: 24px; }
+.fld { margin-bottom: 14px; }
 .fld label { display: block; font-size: 11.5px; color: #5c708a; margin-bottom: 7px; }
 .fld input { width: 100%; height: 38px; border: 1px solid #dfe6f0; border-radius: 6px; padding: 0 12px; font-size: 12.5px; outline: none; }
 .fld input:focus { border-color: #2b7de9; }

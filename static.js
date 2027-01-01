@@ -67,12 +67,6 @@
       + '<div class="notice-d" style="margin-top:10px">当前身份：' + esc(u.name) + '（' + esc(u.role) + '），如需调整账号请联系系统管理员。</div></div>';
   }
 
-  function ruleText() {
-    return u.role === "系统管理员" ? "全部案件（含在办与已结案公开卷宗）"
-      : u.role === "律师" ? "仅已结案公开卷宗，不显示在办案件及状态"
-      : u.role === "法官" ? "本人承办的在办案件 + 全部已结案公开卷宗"
-      : "全部在办案件（办理记录登记）+ 全部已结案公开卷宗";
-  }
   function visibleCase(c) {
     if (u.role === "系统管理员") return true;
     if (c.status === "结案") return true;
@@ -127,16 +121,6 @@
       + '<div class="notice-d" style="margin-top:10px">在办案件仅限承办法官、录入员与系统管理员查阅；案件结案并公开后，所有登录用户均可查阅卷宗。</div>'
       + '<a class="btn btn-primary" style="display:inline-block;margin-top:16px;line-height:32px" href="cases.html">返回案件列表</a></div>';
     return;
-  }
-
-  var tip = document.querySelector(".scope-tip");
-  if (tip) {
-    var base = tip.textContent || "";
-    var detail = base.indexOf("鼠标悬停") >= 0 ? "　|　鼠标悬停可查看数值，点击图形可下钻案件"
-      : base.indexOf("点击案件名称") >= 0 ? "　|　点击案件名称可查阅完整卷宗与基本案情"
-      : "";
-    tip.innerHTML = "当前身份：<b>" + esc(u.name) + "</b>（" + esc(u.role) + "）｜可见范围：" + ruleText()
-      + detail + '　|　<a href="login.html" onclick="event.preventDefault();logout()">切换账号 / 退出</a>';
   }
 
   // 按角色重算 KPI 与仪表盘图表
@@ -312,7 +296,6 @@
   if (location.pathname.endsWith("alerts.html")) {
     if (u.role === "律师") {
       document.querySelector(".main").innerHTML = '<div class="page-title">预警督办</div>'
-        + '<div class="scope-tip">当前身份：律师 · 仅可查阅已结案公开卷宗，不涉及在办案件督办</div>'
         + '<div class="card"><div class="card-t">预警督办仅面向在办案件承办人员</div>'
         + '<div class="notice-d" style="margin-top:10px">律师角色仅提供已公开裁判文书的检索与查阅，'
         + '不参与在办案件办理与超期督办，因此本页不展示任何在办案件或预警信息。</div>'
@@ -345,7 +328,7 @@
   if (location.pathname.endsWith("search.html")) {
     var catalog = DATA.catalog || [];
     var crime = qs("crime"), articles = qs("articles"), keywords = qs("keywords");
-    // 默认不预填任何检索条件；罪名联想下拉与候选罪名按钮保留
+    // 默认不预填任何检索条件；保留罪名联想下拉
     ["crimeInput", "articlesInput", "keywordsInput"].forEach(function (id, i) {
       var el = document.getElementById(id);
       if (el) el.value = [crime, articles, keywords][i];
@@ -363,13 +346,6 @@
     function split(s) {
       return String(s || "").replace(/[，、;；\s]+/g, ",").split(",")
         .map(function (x) { return x.trim(); }).filter(Boolean);
-    }
-    function chipsHtml() {
-      return '<div class="chip-row">' + catalog.map(function (c) {
-        return '<button type="button" class="crime-chip" data-crime="' + esc(c.crime) + '" data-articles="'
-          + esc(c.articles) + '" data-keywords="' + esc(c.keywords) + '"><b>' + esc(c.crime)
-          + '</b><span>' + esc(c.articles) + '</span></button>';
-      }).join("") + '</div>';
     }
     var matched = matchCrime(crime), unknown = Boolean(crime && !matched);
     var arts = split(articles), kws = split(keywords), results = [];
@@ -394,20 +370,15 @@
     }
     var resultHtml;
     if (emptyInput) {
-      resultHtml = '<div class="empty-search"><div class="empty-t">请输入类案检索条件</div>'
-        + '<div class="empty-d">可填写罪名、条款号或案情关键词后点击「相似度检索」，'
-        + '也可在罪名输入框获得联想提示，或点击下方候选罪名一键填入。</div>'
-        + chipsHtml() + '</div>';
+      resultHtml = '<div class="empty-search"><div class="empty-t">请输入类案检索条件</div></div>';
     } else if (unknown) {
       resultHtml = '<div class="empty-search"><div class="empty-t">案例库中暂无「' + esc(crime) + '」罪名</div>'
-        + '<div class="empty-d">本系统当前收录 6 类刑事罪名，请从下方候选罪名中选择，或直接在罪名输入框中键入关键字获得联想提示。</div>'
-        + chipsHtml() + '</div>';
+        + '<div class="empty-d">可在罪名输入框中键入关键字获得联想提示。</div></div>';
     } else if (!results.length) {
       resultHtml = '<div class="empty-search"><div class="empty-t">未检索到同时满足全部条件的类案</div>'
         + '<div class="empty-d">可尝试放宽条款号或案情关键词，或点击下方「仅按罪名检索」。</div>'
         + (matched ? '<button class="btn btn-primary" style="margin-top:12px" id="onlyCrimeBtn">仅按「'
-          + esc(matched.crime) + '」检索</button>' : '')
-        + chipsHtml() + '</div>';
+          + esc(matched.crime) + '」检索</button>' : '') + '</div>';
     } else {
       resultHtml = '<table><thead><tr><th>排名</th><th>案件名称 / 罪名</th><th>综合相似度</th>'
         + '<th>罪名分</th><th>法条分</th><th>关键词分</th><th>状态</th><th>基本案情摘要</th></tr></thead><tbody>'

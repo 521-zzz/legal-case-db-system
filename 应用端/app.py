@@ -502,7 +502,7 @@ def search_page(u, crime="", articles="", keywords=""):
       <span class="crime-wrap"><input class="inp" id="crimeInput" name="crime" value="{s(crime)}" autocomplete="off" style="width:150px" placeholder="输入罪名或简称">
         <div class="suggest-box" id="crimeSuggest"></div></span>
       <span style="color:#5c708a">条款号</span><input class="inp" id="articlesInput" name="articles" value="{s(articles)}" style="width:170px" placeholder="如 第264条">
-      <span style="color:#5c708a">案情关键词</span><input class="inp" id="keywordsInput" name="keywords" value="{s(keywords)}" style="width:220px" placeholder="逗号分隔">
+      <span style="color:#5c708a">案情关键词</span><span class="kw-wrap"><input class="inp" id="keywordsInput" name="keywords" value="{s(keywords)}" autocomplete="off" style="width:220px" placeholder="如 醉酒"><div class="suggest-box" id="kwSuggest"></div></span>
       <button class="btn btn-primary">相似度检索</button><button type="button" class="btn btn-light" id="resetSearch">重置</button></form></div>
     <div class="card"><div class="card-hd"><div class="card-t">类案匹配结果（按相似度降序，共 {len(rows)} 条）</div></div>
       {result_html}</div>"""

@@ -276,6 +276,7 @@
     const box = document.getElementById("crimeSuggest");
     const arts = document.getElementById("articlesInput");
     const kws = document.getElementById("keywordsInput");
+    const kwBox = document.getElementById("kwSuggest");
     const form = document.getElementById("searchForm");
     const list = catalog || (window.__DATA__ && window.__DATA__.catalog) || [];
     if (!list.length) return;
@@ -289,15 +290,43 @@
       input.addEventListener("input", function () {
         const v = input.value.trim().replace(/[罪案]/g, "");
         const matches = list.filter(c => !v || c.crime.indexOf(v) >= 0 || c.crime.replace("罪", "").indexOf(v) >= 0);
-        box.innerHTML = matches.map((c, i) => `<div class="suggest-item" data-i="${i}"><b>${esc(c.crime)}</b><small>${esc(c.articles)} · ${esc(c.keywords)}</small></div>`).join("")
+        box.innerHTML = matches.map((c, i) => `<div class="suggest-item" data-i="${i}"><b>${esc(c.crime)}</b></div>`).join("")
           || '<div class="suggest-item" style="color:#9aabc0">库中无此罪名，请检查输入或改用条款号、关键词检索</div>';
         box.classList.add("show");
         const items = box.querySelectorAll(".suggest-item[data-i]");
         items.forEach(it => it.addEventListener("click", function () { fill(matches[Number(it.getAttribute("data-i"))]); }));
       });
       input.addEventListener("focus", function () { input.dispatchEvent(new Event("input")); });
-      document.addEventListener("click", function (e) { if (!e.target.closest(".crime-wrap")) box.classList.remove("show"); });
     }
+    // 案情关键词联想：一条只显示一个词条，避免逗号分隔的多词串
+    if (kws && kwBox) {
+      const words = [];
+      list.forEach(function (c) {
+        String(c.keywords || "").split(/[,，、;；\s]+/).forEach(function (w) {
+          w = w.trim();
+          if (w && words.indexOf(w) < 0) words.push(w);
+        });
+      });
+      kws.addEventListener("input", function () {
+        const v = kws.value.trim();
+        const matches = words.filter(function (w) { return !v || w.indexOf(v) >= 0; }).slice(0, 12);
+        kwBox.innerHTML = matches.map(function (w, i) {
+          return '<div class="suggest-item" data-i="' + i + '"><b>' + esc(w) + '</b></div>';
+        }).join("") || '<div class="suggest-item" style="color:#9aabc0">词库中无此关键词</div>';
+        kwBox.classList.add("show");
+        kwBox.querySelectorAll(".suggest-item[data-i]").forEach(function (it) {
+          it.addEventListener("click", function () {
+            kws.value = matches[Number(it.getAttribute("data-i"))];
+            kwBox.classList.remove("show");
+          });
+        });
+      });
+      kws.addEventListener("focus", function () { kws.dispatchEvent(new Event("input")); });
+    }
+    document.addEventListener("click", function (e) {
+      if (box && !e.target.closest(".crime-wrap")) box.classList.remove("show");
+      if (kwBox && !e.target.closest(".kw-wrap")) kwBox.classList.remove("show");
+    });
     const reset = document.getElementById("resetSearch");
     if (reset) reset.addEventListener("click", function () {
       if (input) input.value = "";

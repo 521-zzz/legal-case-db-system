@@ -309,13 +309,7 @@ def dashboard_page(u):
     st_total = sum(r["value"] for r in c["pie"]) or 1
     status_legend = legend([(f'{r["label"]} {r["value"]}件（{round(100*r["value"]/st_total)}%）', cols[i % len(cols)])
                             for i, r in enumerate(c["pie"])])
-    scope_note = ("仅已结案公开卷宗，不显示在办案件及状态" if u["role_name"] == "律师" else
-                  "本人承办的在办案件 + 全部已结案公开卷宗" if u["role_name"] == "法官" else
-                  "全部案件（含在办与已结案公开卷宗）" if u["role_name"] == "系统管理员" else
-                  "全部在办案件 + 全部已结案公开卷宗")
-    body = ('<div class="scope-tip">当前视图：' + s(u["role_name"]) + ' · ' + s(u["name"]) +
-            '　|　统计口径：' + scope_note + '　|　鼠标悬停可查看数值，点击图形可下钻案件</div>')
-    body += kpi_cards(k)
+    body = kpi_cards(k)
     body += f"""<div class="card"><div class="card-hd"><div class="card-t">案件立案与结案趋势</div>
       {legend([("立案数", "#2b7de9"), ("结案数", "#1cb98a")])}
       </div><div id="chart-area"></div></div>
@@ -374,12 +368,7 @@ def cases_page(u, kw="", status="", crime="", court=""):
                 f"<td><span class='badge {badge.get(r['status'],'b-accept')}'>{s(r['status'])}</span></td>"
                 f"<td class='num'>{str(r['filing_date'])[:10]}</td><td>{s(r['handler_name'])}</td>"
                 f"<td class='ops'><a href='/case/{r['case_id']}'>查看详情</a></td></tr>")
-    rule = ("全部案件（含在办与已结案公开卷宗）" if u["role_name"] == "系统管理员" else
-            "仅已结案公开卷宗" if u["role_name"] == "律师" else
-            "本人承办的在办案件 + 全部已结案公开卷宗" if u["role_name"] == "法官" else
-            "全部在办案件（办理记录登记）+ 全部已结案公开卷宗")
-    body = f"""<div class="scope-tip">当前身份：{s(u['name'])}（{s(u['role_name'])}）｜可见范围：{rule}</div>
-    <form method="get" action="/cases" class="toolbar">
+    body = f"""<form method="get" action="/cases" class="toolbar">
       <input class="inp" name="kw" value="{s(kw)}" style="width:220px" placeholder="按案件名称 / 案号 / 关键词检索">
       <select class="sel" name="status">{sopt}</select>
       <select class="sel" name="crime">{copt}</select>
@@ -494,42 +483,28 @@ def search_page(u, crime="", articles="", keywords=""):
                 f"<td class='num'>{float(r['keyword_score']):.2f}</td>"
                 f"<td><span class='badge {badge.get(r['status'],'b-accept')}'>{s(r['status'])}</span></td>"
                 f"<td style='white-space:normal;max-width:320px;line-height:1.7'>{s(fact)}</td></tr>")
-    chips = "".join(
-        f'<button type="button" class="crime-chip" data-crime="{s(c["crime"])}" '
-        f'data-articles="{s(c["articles"])}" data-keywords="{s(c["keywords"])}">'
-        f'<b>{s(c["crime"])}</b><span>{s(c["articles"])}</span></button>' for c in catalog)
     if empty_input:
-        result_html = ('<div class="empty-search"><div class="empty-t">请输入类案检索条件</div>'
-                       '<div class="empty-d">可填写罪名、条款号或案情关键词后点击「相似度检索」，'
-                       '也可在罪名输入框获得联想提示，或点击下方候选罪名一键填入。</div>'
-                       f'<div class="chip-row">{chips}</div></div>')
+        result_html = '<div class="empty-search"><div class="empty-t">请输入类案检索条件</div></div>'
     elif unknown:
         result_html = (f'<div class="empty-search"><div class="empty-t">案例库中暂无「{s(crime)}」罪名</div>'
-                       '<div class="empty-d">本系统当前收录 6 类刑事罪名，请从下方候选罪名中选择，或直接在罪名输入框中键入关键字获得联想提示。</div>'
-                       f'<div class="chip-row">{chips}</div></div>')
+                       '<div class="empty-d">可在罪名输入框中键入关键字获得联想提示。</div></div>')
     elif not rows:
         result_html = ('<div class="empty-search"><div class="empty-t">未检索到同时满足全部条件的类案</div>'
                        '<div class="empty-d">可尝试放宽条款号或案情关键词，或点击下方「仅按罪名检索」。</div>'
-                       f'<button class="btn btn-primary" style="margin-top:12px" id="onlyCrimeBtn">仅按「{s(matched["crime"] if matched else crime)}」检索</button>'
-                       f'<div class="chip-row">{chips}</div></div>')
+                       f'<button class="btn btn-primary" style="margin-top:12px" id="onlyCrimeBtn">仅按「{s(matched["crime"] if matched else crime)}」检索</button></div>')
     else:
         result_html = (f'<table><thead><tr><th>排名</th><th>案件名称 / 罪名</th><th>综合相似度</th>'
                        '<th>罪名分</th><th>法条分</th><th>关键词分</th><th>状态</th><th>基本案情摘要</th></tr></thead>'
                        f'<tbody>{trs}</tbody></table>')
-    body = f"""<div class="scope-tip">类案检索面向公开案例库；在办案件按当前角色权限过滤，点击案件名称可查阅完整卷宗与基本案情</div>
-    <div class="card"><div class="card-hd"><div class="card-t">类案检索条件</div>
-      <span style="font-size:11px;color:#9aabc0">罪名 40 分 + 法条条款 40 分 + 案情关键词 20 分</span></div>
+    body = f"""<div class="card"><div class="card-hd"><div class="card-t">类案检索条件</div></div>
       <form method="post" action="/search" class="toolbar" id="searchForm" style="margin-bottom:10px">
       <span style="color:#5c708a">罪名</span>
       <span class="crime-wrap"><input class="inp" id="crimeInput" name="crime" value="{s(crime)}" autocomplete="off" style="width:150px" placeholder="输入罪名或简称">
         <div class="suggest-box" id="crimeSuggest"></div></span>
       <span style="color:#5c708a">条款号</span><input class="inp" id="articlesInput" name="articles" value="{s(articles)}" style="width:170px" placeholder="如 第264条">
       <span style="color:#5c708a">案情关键词</span><input class="inp" id="keywordsInput" name="keywords" value="{s(keywords)}" style="width:220px" placeholder="逗号分隔">
-      <button class="btn btn-primary">相似度检索</button><button type="button" class="btn btn-light" id="resetSearch">重置</button></form>
-      <div class="chip-label">案例库可检索罪名（点击自动填入罪名、条款与关键词）：</div>
-      <div class="chip-row">{chips}</div></div>
-    <div class="card"><div class="card-hd"><div class="card-t">类案匹配结果（按相似度降序，共 {len(rows)} 条）</div>
-      {legend([("罪名 40 分 + 法条 40 分 + 关键词 20 分", "#2b7de9")])}</div>
+      <button class="btn btn-primary">相似度检索</button><button type="button" class="btn btn-light" id="resetSearch">重置</button></form></div>
+    <div class="card"><div class="card-hd"><div class="card-t">类案匹配结果（按相似度降序，共 {len(rows)} 条）</div></div>
       {result_html}</div>"""
     return layout(u, "类案检索", "类案检索", "/search", body, {"catalog": catalog})
 
@@ -551,10 +526,7 @@ def stats_page(u):
                     f'<span class="rank-val">{r["value"]} 件</span></div>' for i, r in enumerate(rank, 1))
     trows = "".join(f"<tr><td>{s(r['罪名大类'])}</td><td class='num'>{r['案件数']}</td><td class='num'>{r['结案数']}</td>"
                     f"<td class='num'>{round(float(r['结案率']),1)}%</td><td class='num'>{round(float(r['平均审理天数']),1)}</td></tr>" for r in st)
-    scope_note = ("统计口径：仅已结案公开卷宗" if u["role_name"] == "律师" else
-                  "统计口径：本人承办的在办案件 + 全部已结案公开卷宗" if u["role_name"] == "法官" else
-                  "统计口径：全部案件（含在办与已结案公开卷宗）")
-    body = f'<div class="scope-tip">{scope_note}　|　鼠标悬停可查看数值，点击图形可下钻案件</div>' + kpi_cards(k) + f"""<div class="grid-2">
+    body = kpi_cards(k) + f"""<div class="grid-2">
       <div class="card"><div class="card-hd"><div class="card-t">高频罪名排行</div></div>{rrows}</div>
       <div class="card"><div class="card-hd"><div class="card-t">各法院结案量与结案率</div>
         {legend([("案件总数", "#7cb7ff"), ("结案数", "#2b7de9"), ("结案率", "#f2b13c")])}</div>
@@ -567,8 +539,7 @@ def stats_page(u):
 
 def alerts_page(u):
     if u["role_name"] == "律师":
-        body = ('<div class="scope-tip">当前身份：律师 · 仅可查阅已结案公开卷宗，不涉及在办案件督办</div>'
-                '<div class="card"><div class="card-t">预警督办仅面向在办案件承办人员</div>'
+        body = ('<div class="card"><div class="card-t">预警督办仅面向在办案件承办人员</div>'
                 '<div class="notice-d" style="margin-top:10px">律师角色仅提供已公开裁判文书的检索与查阅，'
                 '不参与在办案件办理与超期督办，因此本页不展示任何在办案件或预警信息。</div>'
                 '<a class="btn btn-primary" style="display:inline-block;margin-top:16px;line-height:32px" href="/cases">查阅已结案公开卷宗</a></div>')
@@ -611,7 +582,7 @@ def users_page(u, msg="", ok=False):
     role_opts = "".join(f"<option value='{r['role_id']}'>{s(r['role_name'])}</option>" for r in roles)
     tip = (f'<div class="scope-tip" style="{"#e9f8f0;border-color:#c8ebdd;color:#16805d" if ok else "#fff4ea;border-color:#f7dcc2;color:#b96a1b"}">'
            f'{s(msg)}</div>') if msg else ""
-    body = f"""{tip}<div id="adminOnly"><div class="scope-tip">本页仅系统管理员可见，用于维护办案账号与角色分工、统一开户；普通角色登录后不显示该菜单</div>
+    body = f"""{tip}<div id="adminOnly">
     <div class="grid-32"><div class="card"><div class="card-hd"><div class="card-t">系统账号列表（共 {len(rows)} 个）</div>
       <button type="button" class="btn btn-primary" id="openAddUserBtn">＋ 新增账号</button></div>
       <table><thead><tr><th>编号</th><th>用户账号</th><th>姓名</th><th>角色</th><th>联系电话</th><th>邮箱</th><th>状态</th></tr></thead>

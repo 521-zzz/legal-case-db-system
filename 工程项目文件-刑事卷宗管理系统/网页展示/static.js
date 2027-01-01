@@ -67,12 +67,6 @@
       + '<div class="notice-d" style="margin-top:10px">当前身份：' + esc(u.name) + '（' + esc(u.role) + '），如需调整账号请联系系统管理员。</div></div>';
   }
 
-  function ruleText() {
-    return u.role === "系统管理员" ? "全部案件（含在办与已结案公开卷宗）"
-      : u.role === "律师" ? "仅已结案公开卷宗，不显示在办案件及状态"
-      : u.role === "法官" ? "本人承办的在办案件 + 全部已结案公开卷宗"
-      : "全部在办案件（办理记录登记）+ 全部已结案公开卷宗";
-  }
   function visibleCase(c) {
     if (u.role === "系统管理员") return true;
     if (c.status === "结案") return true;
@@ -127,16 +121,6 @@
       + '<div class="notice-d" style="margin-top:10px">在办案件仅限承办法官、录入员与系统管理员查阅；案件结案并公开后，所有登录用户均可查阅卷宗。</div>'
       + '<a class="btn btn-primary" style="display:inline-block;margin-top:16px;line-height:32px" href="cases.html">返回案件列表</a></div>';
     return;
-  }
-
-  var tip = document.querySelector(".scope-tip");
-  if (tip) {
-    var base = tip.textContent || "";
-    var detail = base.indexOf("鼠标悬停") >= 0 ? "　|　鼠标悬停可查看数值，点击图形可下钻案件"
-      : base.indexOf("点击案件名称") >= 0 ? "　|　点击案件名称可查阅完整卷宗与基本案情"
-      : "";
-    tip.innerHTML = "当前身份：<b>" + esc(u.name) + "</b>（" + esc(u.role) + "）｜可见范围：" + ruleText()
-      + detail + '　|　<a href="login.html" onclick="event.preventDefault();logout()">切换账号 / 退出</a>';
   }
 
   // 按角色重算 KPI 与仪表盘图表
@@ -225,39 +209,93 @@
     if (window.bootCharts) window.bootCharts({ combo: combo });
   }
 
-  // 案件管理页：按角色 + URL 参数筛选
+  // 案件管理页：表单筛选 + URL 参数 + 角色权限联动
   if (location.pathname.endsWith("cases.html")) {
-    var kw = qs("kw"), st = qs("status"), cr = qs("crime"), ct = qs("court");
-    var form = document.querySelector("form.toolbar");
-    if (form) {
-      if (form.querySelector('input[name="kw"]')) form.querySelector('input[name="kw"]').value = kw;
-      ["status", "crime", "court"].forEach(function (n) {
-        var sel = form.querySelector('select[name="' + n + '"]');
-        if (sel) Array.from(sel.options).forEach(function (o) { if (o.value === qs(n) || o.textContent === qs(n)) o.selected = true; });
+    var caseForm = document.querySelector("form.toolbar");
+    function normVal(v) { return String(v == null ? "" : v).trim(); }
+    function isAllOpt(v) { return !v || v.indexOf("全部") === 0; }
+    function caseFilterVal(n) {
+      var el = caseForm && caseForm.querySelector('[name="' + n + '"]');
+      return el ? el.value : "";
+    }
+    function applyCasesFilter(kw, st, cr, ct, syncUrl) {
+      kw = normVal(kw); st = normVal(st); cr = normVal(cr); ct = normVal(ct);
+      if (syncUrl && history.replaceState) {
+        var sp = new URLSearchParams();
+        if (kw) sp.set("kw", kw);
+        if (!isAllOpt(st)) sp.set("status", st);
+        if (!isAllOpt(cr)) sp.set("crime", cr);
+        if (!isAllOpt(ct)) sp.set("court", ct);
+        var qstr = sp.toString();
+        history.replaceState(null, "", location.pathname + (qstr ? "?" + qstr : ""));
+      }
+      var trs = document.querySelectorAll("tbody tr[data-handler]"), shown = 0;
+      trs.forEach(function (tr) {
+        var cells = tr.children;
+        var txt = Array.prototype.map.call(cells, function (c) { return c.textContent || ""; }).join(" ");
+        var cellCrime = cells[2] ? cells[2].textContent : "";
+        var courtCell = cells[3] ? cells[3].textContent : "";
+        var ok = visibleEl(tr)
+          && (!kw || txt.indexOf(kw) >= 0)
+          && (isAllOpt(st) || tr.getAttribute("data-status") === st)
+          && (isAllOpt(cr) || cellCrime.indexOf(cr) >= 0)
+          && (isAllOpt(ct) || courtCell.indexOf(ct) >= 0);
+        tr.style.display = ok ? "" : "none";
+        if (ok) shown++;
+      });
+      var tbody = document.querySelector("tbody");
+      if (tbody && trs.length) {
+        var empty = tbody.querySelector("tr.no-filter-result");
+        if (!shown) {
+          if (!empty) {
+            empty = document.createElement("tr");
+            empty.className = "no-filter-result";
+            empty.innerHTML = '<td colspan="8" style="text-align:center;color:#9aabc0;padding:24px">未找到符合条件的案件</td>';
+            tbody.appendChild(empty);
+          }
+          empty.style.display = "";
+        } else if (empty) {
+          empty.style.display = "none";
+        }
+      }
+      document.querySelectorAll(".card-t").forEach(function (t) {
+        if (/案件卷宗列表（共 \d+ 件）/.test(t.textContent)) t.textContent = "案件卷宗列表（共 " + shown + " 件）";
       });
     }
-    var trs = document.querySelectorAll("tbody tr[data-handler]"), shown = 0;
-    trs.forEach(function (tr) {
-      var txt = tr.textContent, cellCrime = tr.children[2] ? tr.children[2].textContent : "";
-      var courtCell = tr.children[3] ? tr.children[3].textContent : "";
-      var ok = visibleEl(tr)
-        && (!kw || txt.indexOf(kw) >= 0)
-        && (!st || st === "全部状态" || tr.getAttribute("data-status") === st)
-        && (!cr || cr === "全部罪名" || cellCrime.indexOf(cr) >= 0)
-        && (!ct || ct === "全部法院" || courtCell.indexOf(ct) >= 0);
-      tr.style.display = ok ? "" : "none";
-      if (ok) shown++;
-    });
-    document.querySelectorAll(".card-t").forEach(function (t) {
-      if (/案件卷宗列表（共 \d+ 件）/.test(t.textContent)) t.textContent = "案件卷宗列表（共 " + shown + " 件）";
-    });
+    if (caseForm) {
+      caseForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        applyCasesFilter(caseFilterVal("kw"), caseFilterVal("status"), caseFilterVal("crime"), caseFilterVal("court"), true);
+      });
+      var resetBtn = caseForm.querySelector('a[href="cases.html"]');
+      if (resetBtn) resetBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        var kwEl = caseForm.querySelector('input[name="kw"]');
+        if (kwEl) kwEl.value = "";
+        ["status", "crime", "court"].forEach(function (n) {
+          var sel = caseForm.querySelector('select[name="' + n + '"]');
+          if (sel) sel.selectedIndex = 0;
+        });
+        applyCasesFilter("", "", "", "", true);
+      });
+      var initKw = qs("kw"), initSt = qs("status"), initCr = qs("crime"), initCt = qs("court");
+      var kwEl = caseForm.querySelector('input[name="kw"]');
+      if (kwEl) kwEl.value = initKw;
+      ["status", "crime", "court"].forEach(function (n) {
+        var sel = caseForm.querySelector('select[name="' + n + '"]');
+        var v = qs(n);
+        if (sel) Array.from(sel.options).forEach(function (o) {
+          if ((o.value === v || o.textContent === v) && !isAllOpt(v)) o.selected = true;
+        });
+      });
+      applyCasesFilter(initKw, initSt, initCr, initCt, false);
+    }
   }
 
   // 预警督办页：律师不可见，法官仅见本人承办
   if (location.pathname.endsWith("alerts.html")) {
     if (u.role === "律师") {
       document.querySelector(".main").innerHTML = '<div class="page-title">预警督办</div>'
-        + '<div class="scope-tip">当前身份：律师 · 仅可查阅已结案公开卷宗，不涉及在办案件督办</div>'
         + '<div class="card"><div class="card-t">预警督办仅面向在办案件承办人员</div>'
         + '<div class="notice-d" style="margin-top:10px">律师角色仅提供已公开裁判文书的检索与查阅，'
         + '不参与在办案件办理与超期督办，因此本页不展示任何在办案件或预警信息。</div>'
@@ -290,9 +328,7 @@
   if (location.pathname.endsWith("search.html")) {
     var catalog = DATA.catalog || [];
     var crime = qs("crime"), articles = qs("articles"), keywords = qs("keywords");
-    if (!crime && !articles && !keywords) {
-      crime = "盗窃罪"; articles = "第264条"; keywords = "盗窃,窃取,现金";
-    }
+    // 默认不预填任何检索条件；保留罪名联想下拉
     ["crimeInput", "articlesInput", "keywordsInput"].forEach(function (id, i) {
       var el = document.getElementById(id);
       if (el) el.value = [crime, articles, keywords][i];
@@ -311,16 +347,10 @@
       return String(s || "").replace(/[，、;；\s]+/g, ",").split(",")
         .map(function (x) { return x.trim(); }).filter(Boolean);
     }
-    function chipsHtml() {
-      return '<div class="chip-row">' + catalog.map(function (c) {
-        return '<button type="button" class="crime-chip" data-crime="' + esc(c.crime) + '" data-articles="'
-          + esc(c.articles) + '" data-keywords="' + esc(c.keywords) + '"><b>' + esc(c.crime)
-          + '</b><span>' + esc(c.articles) + '</span></button>';
-      }).join("") + '</div>';
-    }
     var matched = matchCrime(crime), unknown = Boolean(crime && !matched);
     var arts = split(articles), kws = split(keywords), results = [];
-    if (!unknown && (crime || arts.length || kws.length)) {
+    var emptyInput = !crime && !arts.length && !kws.length;
+    if (!emptyInput && !unknown && (crime || arts.length || kws.length)) {
       results = VIS.map(function (c) {
         var cs = matched && c.crimes.split(",").indexOf(matched.crime) >= 0 ? 40 : 0;
         var hitA = arts.filter(function (a) { return c.articles.split(",").indexOf(a) >= 0; }).length;
@@ -339,16 +369,16 @@
       }).sort(function (a, b) { return b.similarity - a.similarity || a.case_id - b.case_id; }).slice(0, 10);
     }
     var resultHtml;
-    if (unknown) {
+    if (emptyInput) {
+      resultHtml = '<div class="empty-search"><div class="empty-t">请输入类案检索条件</div></div>';
+    } else if (unknown) {
       resultHtml = '<div class="empty-search"><div class="empty-t">案例库中暂无「' + esc(crime) + '」罪名</div>'
-        + '<div class="empty-d">本系统当前收录 6 类刑事罪名，请从下方候选罪名中选择，或直接在罪名输入框中键入关键字获得联想提示。</div>'
-        + chipsHtml() + '</div>';
+        + '<div class="empty-d">可在罪名输入框中键入关键字获得联想提示。</div></div>';
     } else if (!results.length) {
       resultHtml = '<div class="empty-search"><div class="empty-t">未检索到同时满足全部条件的类案</div>'
         + '<div class="empty-d">可尝试放宽条款号或案情关键词，或点击下方「仅按罪名检索」。</div>'
         + (matched ? '<button class="btn btn-primary" style="margin-top:12px" id="onlyCrimeBtn">仅按「'
-          + esc(matched.crime) + '」检索</button>' : '')
-        + chipsHtml() + '</div>';
+          + esc(matched.crime) + '」检索</button>' : '') + '</div>';
     } else {
       resultHtml = '<table><thead><tr><th>排名</th><th>案件名称 / 罪名</th><th>综合相似度</th>'
         + '<th>罪名分</th><th>法条分</th><th>关键词分</th><th>状态</th><th>基本案情摘要</th></tr></thead><tbody>'

@@ -257,7 +257,7 @@
     if (D.combo) renderCombo("chart-combo", D.combo);
   };
 
-  /* 类案检索：罪名联想下拉 + 候选罪名一键填入 */
+  /* 类案检索：罪名联想下拉 */
   window.bootSearch = function (catalog) {
     const input = document.getElementById("crimeInput");
     const box = document.getElementById("crimeSuggest");
@@ -277,7 +277,7 @@
         const v = input.value.trim().replace(/[罪案]/g, "");
         const matches = list.filter(c => !v || c.crime.indexOf(v) >= 0 || c.crime.replace("罪", "").indexOf(v) >= 0);
         box.innerHTML = matches.map((c, i) => `<div class="suggest-item" data-i="${i}"><b>${esc(c.crime)}</b><small>${esc(c.articles)} · ${esc(c.keywords)}</small></div>`).join("")
-          || '<div class="suggest-item" style="color:#9aabc0">库中无此罪名，请从下方候选罪名中选择</div>';
+          || '<div class="suggest-item" style="color:#9aabc0">库中无此罪名，请检查输入或改用条款号、关键词检索</div>';
         box.classList.add("show");
         const items = box.querySelectorAll(".suggest-item[data-i]");
         items.forEach(it => it.addEventListener("click", function () { fill(matches[Number(it.getAttribute("data-i"))]); }));
@@ -285,12 +285,6 @@
       input.addEventListener("focus", function () { input.dispatchEvent(new Event("input")); });
       document.addEventListener("click", function (e) { if (!e.target.closest(".crime-wrap")) box.classList.remove("show"); });
     }
-    document.querySelectorAll(".crime-chip").forEach(chip => {
-      chip.addEventListener("click", function () {
-        fill({ crime: chip.getAttribute("data-crime"), articles: chip.getAttribute("data-articles"), keywords: chip.getAttribute("data-keywords") });
-        if (form) form.submit();
-      });
-    });
     const reset = document.getElementById("resetSearch");
     if (reset) reset.addEventListener("click", function () {
       if (input) input.value = "";

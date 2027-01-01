@@ -194,7 +194,7 @@ def visible_cases(u):
                  FROM dbo.V_CaseFullInfo v WHERE {w} ORDER BY v.case_id""", p)
 
 
-def similar_data(u, crime="盗窃罪", articles="第264条,第266条", keywords="盗窃,有期徒刑,罚金"):
+def similar_data(u, crime="", articles="", keywords=""):
     cn = pyodbc.connect(CONN)
     cur = cn.cursor()
     cur.execute("EXEC dbo.usp_SearchSimilarCases @crime_name=?, @article_nos=?, @keywords=?, @user_id=?",
@@ -339,9 +339,6 @@ def dashboard_page(u):
 def cases_page(u, kw="", status="", crime="", court=""):
     w, p = visible_where(u)
     cond, extra = "", []
-    if kw:
-        cond += " AND (v.case_name LIKE ? OR CAST(v.case_id AS VARCHAR(10)) = ? OR ISNULL(v.verdict,N'') LIKE ? OR ISNULL(v.case_fact,N'') LIKE ?)"
-        extra += ["%" + kw + "%", kw, "%" + kw + "%", "%" + kw + "%"]
     if status:
         cond += " AND v.status = ?"; extra.append(status)
     if crime:
@@ -354,6 +351,12 @@ def cases_page(u, kw="", status="", crime="", court=""):
                         v.handler_name,v.handle_days,v.verdict,
                         ISNULL((SELECT TOP 1 cr.crime_name FROM dbo.CaseCrime cc JOIN dbo.Crime cr ON cr.crime_id=cc.crime_id WHERE cc.case_id=v.case_id),N'待关联') AS crime
                  FROM dbo.V_CaseFullInfo v WHERE {w} {cond} ORDER BY v.case_id DESC""", tuple(p) + tuple(extra))
+    if kw:
+        # 关键词同时匹配案号、案件名称、案由、法院、状态、承办法官与案情
+        rows = [r for r in rows if kw in " ".join(str(r.get(k) or "") for k in
+                ("court_name", "case_name", "crime", "status", "handler_name", "verdict", "case_fact"))
+                or kw in case_no(r["court_name"], r["filing_date"], r["case_id"])
+                or kw == str(r["case_id"])]
     badge = {"结案": "b-closed", "办理": "b-doing", "指派": "b-assign", "受理": "b-accept"}
     crimes = [r["crime_name"] for r in q("SELECT crime_name FROM dbo.Crime ORDER BY crime_id")]
     courts = [r["court_name"] for r in q("SELECT court_name FROM dbo.Court ORDER BY court_id")]
@@ -468,12 +471,15 @@ def match_crime(crime, catalog):
     return None
 
 
-def search_page(u, crime="盗窃罪", articles="第264条", keywords="盗窃,窃取,现金"):
+def search_page(u, crime="", articles="", keywords=""):
     catalog = crime_catalog()
     matched = match_crime(crime, catalog)
     crime = (crime or "").strip()
+    articles = (articles or "").strip()
+    keywords = (keywords or "").strip()
     unknown = bool(crime and not matched)
-    rows = [] if unknown else similar_data(u, matched["crime"] if matched else crime, articles, keywords)
+    empty_input = not (crime or articles or keywords)
+    rows = [] if (unknown or empty_input) else similar_data(u, matched["crime"] if matched else crime, articles, keywords)
     badge = {"结案": "b-closed", "办理": "b-doing", "指派": "b-assign", "受理": "b-accept"}
     trs = ""
     for i, r in enumerate(rows[:10], 1):
@@ -492,7 +498,12 @@ def search_page(u, crime="盗窃罪", articles="第264条", keywords="盗窃,窃
         f'<button type="button" class="crime-chip" data-crime="{s(c["crime"])}" '
         f'data-articles="{s(c["articles"])}" data-keywords="{s(c["keywords"])}">'
         f'<b>{s(c["crime"])}</b><span>{s(c["articles"])}</span></button>' for c in catalog)
-    if unknown:
+    if empty_input:
+        result_html = ('<div class="empty-search"><div class="empty-t">请输入类案检索条件</div>'
+                       '<div class="empty-d">可填写罪名、条款号或案情关键词后点击「相似度检索」，'
+                       '也可在罪名输入框获得联想提示，或点击下方候选罪名一键填入。</div>'
+                       f'<div class="chip-row">{chips}</div></div>')
+    elif unknown:
         result_html = (f'<div class="empty-search"><div class="empty-t">案例库中暂无「{s(crime)}」罪名</div>'
                        '<div class="empty-d">本系统当前收录 6 类刑事罪名，请从下方候选罪名中选择，或直接在罪名输入框中键入关键字获得联想提示。</div>'
                        f'<div class="chip-row">{chips}</div></div>')
@@ -682,9 +693,9 @@ class Handler(BaseHTTPRequestHandler):
             "/dashboard": lambda: self.send(dashboard_page(u)),
             "/cases": lambda: self.send(cases_page(u, qs.get("kw", [""])[0], qs.get("status", [""])[0],
                                                     qs.get("crime", [""])[0], qs.get("court", [""])[0])),
-            "/search": lambda: self.send(search_page(u, qs.get("crime", ["盗窃罪"])[0],
-                                                     qs.get("articles", ["第264条"])[0],
-                                                     qs.get("keywords", ["盗窃,窃取,现金"])[0])),
+            "/search": lambda: self.send(search_page(u, qs.get("crime", [""])[0],
+                                                     qs.get("articles", [""])[0],
+                                                     qs.get("keywords", [""])[0])),
             "/stats": lambda: self.send(stats_page(u)),
             "/alerts": lambda: self.send(alerts_page(u)),
             "/users": lambda: self.send(users_page(u, qs.get("msg", [""])[0], qs.get("ok", ["0"])[0] == "1")),

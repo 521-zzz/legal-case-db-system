@@ -103,11 +103,24 @@
     s.appendChild(E("path", { d: a2 + ` L${xs[xs.length - 1]},${T + ph} L${xs[0]},${T + ph} Z`, fill: "url(#gGreen)" }));
     s.appendChild(E("path", { d: a1, fill: "none", stroke: "#2b7de9", "stroke-width": 2.2 }));
     s.appendChild(E("path", { d: a2, fill: "none", stroke: "#1cb98a", "stroke-width": 2 }));
+    const step = pw / Math.max(1, data.length - 1);
     xs.forEach((x, i) => {
       s.appendChild(txt(x, H - 8, data[i].month, { "text-anchor": "middle" }));
-      s.appendChild(E("circle", { cx: x, cy: yOf(data[i].filing), r: 3, fill: "#fff", stroke: "#2b7de9", "stroke-width": 1.8 }));
       const tip = `<b>${data[i].month}</b><br>立案 ${data[i].filing} 件　·　结案 ${data[i].closing} 件`;
-      s.appendChild(hit(E("circle", { cx: x, cy: T + ph / 2, r: 12, fill: "transparent" }), "area", data[i].month, tip));
+      const x0 = Math.max(L, x - step / 2), x1 = Math.min(W - R, x + step / 2);
+      s.appendChild(hit(E("rect", { x: x0, y: T, width: x1 - x0, height: ph, fill: "transparent" }),
+        "area", data[i].month, tip));
+    });
+    xs.forEach((x, i) => {
+      const yC = yOf(data[i].closing);
+      s.appendChild(hit(E("circle", { cx: x, cy: yC, r: 9, fill: "transparent" }),
+        "area", data[i].month, `<b>${data[i].month}</b><br>结案 ${data[i].closing} 件`));
+    });
+    xs.forEach((x, i) => {
+      const yF = yOf(data[i].filing);
+      s.appendChild(E("circle", { cx: x, cy: yF, r: 3, fill: "#fff", stroke: "#2b7de9", "stroke-width": 1.8 }));
+      s.appendChild(hit(E("circle", { cx: x, cy: yF, r: 9, fill: "transparent" }),
+        "area", data[i].month, `<b>${data[i].month}</b><br>立案 ${data[i].filing} 件`));
     });
     el.innerHTML = ""; el.appendChild(s);
   };
@@ -209,10 +222,10 @@
     });
     s.appendChild(E("path", { d, fill: "none", stroke: "#f2b13c", "stroke-width": 2 }));
     data.forEach((row, i) => {
-      const x = L + step * (i + 0.5);
+      const x = L + step * (i + 0.5), y = T + ph - ph * row.rate / 100;
       const tip = `<b>${esc(row.label)}</b><br>结案率 ${row.rate}%<br><span style="color:#9fc4f5">点击查看该法院案件</span>`;
-      s.appendChild(hit(E("circle", { cx: x, cy: T + ph - ph * row.rate / 100, r: 3.5, fill: "#fff", stroke: "#f2b13c", "stroke-width": 2 }),
-        "court", row.label, tip));
+      s.appendChild(E("circle", { cx: x, cy: y, r: 3.5, fill: "#fff", stroke: "#f2b13c", "stroke-width": 2 }));
+      s.appendChild(hit(E("circle", { cx: x, cy: y, r: 8, fill: "transparent" }), "court", row.label, tip));
     });
     el.innerHTML = ""; el.appendChild(s);
   };
